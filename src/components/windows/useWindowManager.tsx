@@ -1,27 +1,37 @@
-import React, { useState, useCallback, useMemo, useContext } from 'react';
-import { Home, User, Code, Briefcase, Heart, FileText, Github, Linkedin, Mail } from 'lucide-react';
+import React, { useState, useCallback, useMemo, useContext, useRef } from "react";
+import {
+  Home,
+  User,
+  Code,
+  Briefcase,
+  Heart,
+  FileText,
+  Github,
+  Linkedin,
+  Mail,
+  GraduationCap,
+  Terminal,
+} from "lucide-react";
+import type { Project } from "@/data/content";
 
-export type WindowId = 'index' | 'about' | 'skills' | 'portfolio' | 'passions' | 'github' | 'linkedin' | 'email' | string; // Ajout des IDs sociaux
-
-export interface ProjectData {
-  title: string;
-  detailedDescription: string;
-  images: string[];
-  link?: string;
-  tags: {
-    categories: string[];
-    notions: string[];
-    logiciels: string[];
-  };
-  deliverables?: {
-    label: string;
-    url: string;
-  };
-}
+export type WindowId =
+  | "index"
+  | "about"
+  | "miage"
+  | "skills"
+  | "portfolio"
+  | "cv"
+  | "terminal"
+  | "passions"
+  | "github"
+  | "linkedin"
+  | "email"
+  | string;
 
 export interface WindowState {
   id: WindowId;
   title: string;
+  fileName: string;
   icon: React.ElementType;
   isMinimized: boolean;
   isFocused: boolean;
@@ -30,305 +40,315 @@ export interface WindowState {
   initialY: number;
   initialWidth: number;
   initialHeight: number;
-  // Propriétés spécifiques aux fenêtres dynamiques
-  type: 'static' | 'dynamic-project' | 'social-link'; // Ajout du type 'social-link'
-  data?: ProjectData | { url: string, label: string }; // Mise à jour du type de données
-  // Nouveau champ pour gérer l'ordre de superposition (z-index)
-  zIndexOrder: number; 
-  // Nouveau champ pour stocker la position de défilement
-  scrollPosition: number;
+  type: "static" | "dynamic-project" | "social-link";
+  data?: Project | { url: string; label: string };
+  zIndexOrder: number;
 }
 
-export const WINDOW_CONFIGS: Record<string, Omit<WindowState, 'isMinimized' | 'isFocused' | 'isOpen' | 'initialX' | 'initialY' | 'initialWidth' | 'initialHeight' | 'data' | 'zIndexOrder' | 'scrollPosition'>> = {
-  index: { id: 'index', title: 'Bienvenue', icon: Home, type: 'static' },
-  about: { id: 'about', title: 'À Propos de moi', icon: User, type: 'static' },
-  skills: { id: 'skills', title: 'Mes Compétences', icon: Code, type: 'static' },
-  portfolio: { id: 'portfolio', title: 'Mon Portfolio', icon: Briefcase, type: 'static' },
-  passions: { id: 'passions', title: 'Mes Passions', icon: Heart, type: 'static' },
-  // Nouvelles configurations sociales
-  github: { id: 'github', title: 'GitHub', icon: Github, type: 'social-link' },
-  linkedin: { id: 'linkedin', title: 'LinkedIn', icon: Linkedin, type: 'social-link' },
-  email: { id: 'email', title: 'Contact Email', icon: Mail, type: 'social-link' },
+export const WINDOW_CONFIGS: Record<
+  string,
+  Pick<WindowState, "id" | "title" | "fileName" | "icon" | "type">
+> = {
+  index: { id: "index", title: "Bienvenue", fileName: "welcome.md", icon: Home, type: "static" },
+  about: { id: "about", title: "À Propos", fileName: "parcours.md", icon: User, type: "static" },
+  miage: { id: "miage", title: "MIAGE M1", fileName: "m1-miage-sophia.md", icon: GraduationCap, type: "static" },
+  skills: { id: "skills", title: "Compétences & Certifs", fileName: "skills-certifs.json", icon: Code, type: "static" },
+  portfolio: { id: "portfolio", title: "Projets", fileName: "projets/", icon: Briefcase, type: "static" },
+  cv: { id: "cv", title: "Mon CV", fileName: "cv-thomas-deloup.pdf", icon: FileText, type: "static" },
+  terminal: { id: "terminal", title: "Terminal", fileName: "terminal.sh", icon: Terminal, type: "static" },
+  passions: { id: "passions", title: "Passions", fileName: "passions.md", icon: Heart, type: "static" },
+  github: { id: "github", title: "GitHub", fileName: "github.lnk", icon: Github, type: "social-link" },
+  linkedin: { id: "linkedin", title: "LinkedIn", fileName: "linkedin.lnk", icon: Linkedin, type: "social-link" },
+  email: { id: "email", title: "Contact", fileName: "contact.mail", icon: Mail, type: "social-link" },
 };
 
 interface WindowManagerContextType {
   windows: WindowState[];
-  openWindow: (id: WindowId, data?: ProjectData) => void;
+  openWindow: (id: WindowId, data?: Project) => void;
   closeWindow: (id: WindowId) => void;
   minimizeWindow: (id: WindowId) => void;
+  minimizeAllWindows: () => void;
   focusWindow: (id: WindowId) => void;
   updateWindowPosition: (id: WindowId, x: number, y: number) => void;
   updateWindowSize: (id: WindowId, width: number, height: number) => void;
-  updateWindowScroll: (id: WindowId, scrollPosition: number) => void;
-  resetWindowPosition: (id: WindowId) => void; // Nouvelle fonction
+  getWindowScroll: (id: WindowId) => number;
+  setWindowScroll: (id: WindowId, scrollPosition: number) => void;
+  resetWindowPosition: (id: WindowId) => void;
 }
 
 const WindowManagerContext = React.createContext<WindowManagerContextType | undefined>(undefined);
 
-// Compteur global pour le z-index
 let globalZIndexCounter = 100;
+let projectCount = 0;
 
-// Décalages pour les fenêtres statiques
-const STATIC_WINDOW_OFFSETS = {
-    index: { x: 100, y: 50, w: 800, h: 600 },
-    about: { x: 150, y: 100, w: 800, h: 600 },
-    skills: { x: 200, y: 150, w: 900, h: 700 },
-    portfolio: { x: 250, y: 200, w: 900, h: 700 },
-    passions: { x: 300, y: 250, w: 800, h: 600 },
-    // Décalages pour les applications sociales
-    github: { x: 50, y: 50, w: 400, h: 300 },
-    linkedin: { x: 100, y: 100, w: 400, h: 300 },
-    email: { x: 150, y: 150, w: 400, h: 300 },
+const TASKBAR_HEIGHT = 44;
+
+const computeBounds = (preferredW: number, preferredH: number, offsetIndex: number) => {
+  const vw = typeof window !== "undefined" ? window.innerWidth : 1366;
+  const vh = typeof window !== "undefined" ? window.innerHeight - TASKBAR_HEIGHT : 720;
+
+  const width = Math.min(preferredW, Math.max(360, vw - 160));
+  const height = Math.min(preferredH, Math.max(320, vh - 48));
+
+  const baseLeft = Math.max(132, Math.floor((vw - width) / 2));
+  const baseTop = Math.max(20, Math.floor((vh - height) / 2));
+  const cascade = (offsetIndex % 5) * 24;
+
+  const x = Math.min(Math.max(120, baseLeft + cascade - 36), Math.max(120, vw - width - 16));
+  const y = Math.min(Math.max(16, baseTop + cascade - 24), Math.max(16, vh - height - 16));
+
+  return { x, y, w: width, h: height };
 };
 
-const initialWindowStates: WindowState[] = Object.values(WINDOW_CONFIGS).map(config => {
-    const offset = STATIC_WINDOW_OFFSETS[config.id as keyof typeof STATIC_WINDOW_OFFSETS] || { x: 50, y: 50, w: 800, h: 600 };
-    
-    // Définir les données pour les liens sociaux statiques
-    let data: WindowState['data'] = undefined;
-    if (config.id === 'github') {
-        data = { url: 'https://github.com/xKayato/', label: 'Ouvrir GitHub' };
-    } else if (config.id === 'linkedin') {
-        data = { url: 'https://www.linkedin.com/in/thomasdeloup/', label: 'Ouvrir LinkedIn' };
-    } else if (config.id === 'email') {
-        data = { url: 'mailto:thomas.deloup@etu.univ-cotedazur.fr', label: 'Envoyer un Email' };
+const STATIC_SIZES: Record<string, { w: number; h: number; idx: number }> = {
+  index: { w: 860, h: 600, idx: 0 },
+  about: { w: 940, h: 660, idx: 1 },
+  miage: { w: 960, h: 660, idx: 2 },
+  skills: { w: 980, h: 680, idx: 3 },
+  portfolio: { w: 1020, h: 690, idx: 4 },
+  cv: { w: 980, h: 700, idx: 2 },
+  terminal: { w: 760, h: 500, idx: 3 },
+  passions: { w: 860, h: 600, idx: 1 },
+  github: { w: 420, h: 320, idx: 2 },
+  linkedin: { w: 420, h: 320, idx: 3 },
+  email: { w: 440, h: 340, idx: 4 },
+};
+
+const createInitialWindows = (): WindowState[] =>
+  Object.values(WINDOW_CONFIGS).map((config) => {
+    const spec = STATIC_SIZES[config.id] ?? { w: 880, h: 620, idx: 0 };
+    const bounds = computeBounds(spec.w, spec.h, spec.idx);
+
+    let data: WindowState["data"] = undefined;
+    if (config.id === "github") {
+      data = { url: "https://github.com/xKayato/", label: "Ouvrir GitHub" };
+    } else if (config.id === "linkedin") {
+      data = { url: "https://www.linkedin.com/in/thomasdeloup/", label: "Ouvrir LinkedIn" };
+    } else if (config.id === "email") {
+      data = { url: "mailto:thomas.deloup@etu.univ-cotedazur.fr", label: "Envoyer un email" };
     }
 
     return {
-        ...config,
-        isMinimized: false,
-        isFocused: false,
-        isOpen: false,
-        initialX: offset.x,
-        initialY: offset.y,
-        initialWidth: offset.w,
-        initialHeight: offset.h,
-        type: config.type as WindowState['type'], // Assurer le bon type
-        data: data,
-        zIndexOrder: globalZIndexCounter++,
-        scrollPosition: 0, // Initialisation à 0
+      ...config,
+      isMinimized: false,
+      isFocused: false,
+      isOpen: false,
+      initialX: bounds.x,
+      initialY: bounds.y,
+      initialWidth: bounds.w,
+      initialHeight: bounds.h,
+      data,
+      zIndexOrder: globalZIndexCounter++,
     };
-});
-
-// Générateur d'ID unique pour les projets
-let projectCount = 0;
-const generateProjectId = (title: string) => {
-    projectCount += 1;
-    return `project-${projectCount}-${title.replace(/\s/g, '-')}`;
-};
+  });
 
 export const WindowManagerProvider = ({ children }: { children: React.ReactNode }) => {
-  const [windows, setWindows] = useState<WindowState[]>(initialWindowStates);
+  const [windows, setWindows] = useState<WindowState[]>(() => createInitialWindows());
+  // Ref mutable pour les positions de scroll : zéro re-render React lors du défilement
+  const scrollPositionsRef = useRef<Record<string, number>>({});
+
+  const getWindowScroll = useCallback((id: WindowId) => {
+    return scrollPositionsRef.current[id] ?? 0;
+  }, []);
+
+  const setWindowScroll = useCallback((id: WindowId, scrollPosition: number) => {
+    scrollPositionsRef.current[id] = scrollPosition;
+  }, []);
 
   const focusWindow = useCallback((id: WindowId) => {
-    setWindows(prevWindows => {
-      // Incrémenter le compteur global pour garantir que la fenêtre en focus a le zIndexOrder le plus élevé
-      globalZIndexCounter++; 
-      
-      return prevWindows.map(w => {
-        if (w.id === id) {
-          return { 
-            ...w, 
-            isFocused: true, 
-            isMinimized: false,
-            zIndexOrder: globalZIndexCounter, // Mettre à jour l'ordre de superposition
-          };
-        }
-        return {
-          ...w,
-          isFocused: false,
-        };
-      });
+    setWindows((prev) => {
+      const target = prev.find((w) => w.id === id);
+      if (target && target.isFocused && !target.isMinimized) {
+        return prev;
+      }
+      globalZIndexCounter += 1;
+      const nextZ = globalZIndexCounter;
+      return prev.map((w) =>
+        w.id === id
+          ? { ...w, isFocused: true, isMinimized: false, zIndexOrder: nextZ }
+          : w.isFocused
+            ? { ...w, isFocused: false }
+            : w
+      );
     });
   }, []);
 
-  const openWindow = useCallback((id: WindowId, data?: ProjectData) => {
-    let targetId = id;
+  const openWindow = useCallback((id: WindowId, data?: Project) => {
+    setWindows((prev) => {
+      globalZIndexCounter += 1;
+      const nextZ = globalZIndexCounter;
 
-    setWindows(prevWindows => {
-      let existingWindow = prevWindows.find(w => w.id === id);
-      
       if (data) {
-        // Si c'est un projet dynamique, nous devons générer un nouvel ID
-        targetId = generateProjectId(data.title);
-        existingWindow = undefined; // Forcer l'ouverture d'une nouvelle fenêtre pour les projets
-      }
-
-      if (existingWindow && existingWindow.isOpen) {
-        // Si déjà ouvert, focus et déminimiser
-        if (existingWindow.isMinimized) {
-          // On va juste focus la fenêtre existante via l'appel focusWindow ci-dessous
-          return prevWindows;
+        // Si ce projet est déjà ouvert, le mettre simplement au premier plan
+        const existingProject = prev.find(
+          (w) => w.type === "dynamic-project" && w.title === data.title
+        );
+        if (existingProject) {
+          return prev.map((w) =>
+            w.id === existingProject.id
+              ? { ...w, isOpen: true, isMinimized: false, isFocused: true, zIndexOrder: nextZ }
+              : { ...w, isFocused: false }
+          );
         }
-        // Si déjà ouvert et non minimisé, on le focus via l'appel focusWindow ci-dessous
-        return prevWindows;
-      }
 
-      let newWindow: WindowState;
-      globalZIndexCounter++;
+        projectCount += 1;
+        const targetId = `project-${projectCount}-${data.title.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`;
+        const bounds = computeBounds(940, 660, projectCount);
 
-      if (data) {
-        // C'est un nouveau projet dynamique
-        newWindow = {
-          id: targetId, // Utiliser l'ID généré
+        const newWindow: WindowState = {
+          id: targetId,
           title: data.title,
+          fileName: `${data.context.toLowerCase().replace(/[^a-z0-9]+/g, "-")}.md`,
           icon: FileText,
           isMinimized: false,
           isFocused: true,
           isOpen: true,
-          initialX: 150 + Math.random() * 50, 
-          initialY: 150 + Math.random() * 50,
-          initialWidth: 900,
-          initialHeight: 700,
-          type: 'dynamic-project',
-          data: data,
-          zIndexOrder: globalZIndexCounter,
-          scrollPosition: 0, // Initialisation du scroll
+          initialX: bounds.x,
+          initialY: bounds.y,
+          initialWidth: bounds.w,
+          initialHeight: bounds.h,
+          type: "dynamic-project",
+          data,
+          zIndexOrder: nextZ,
         };
-        
-        // Mettre toutes les autres fenêtres en non focus
-        const updatedWindows = prevWindows.map(w => ({
-            ...w,
-            isFocused: false,
-        }));
 
-        return [...updatedWindows, newWindow];
-
-      } else {
-        // Fenêtre statique (index, about, skills, socials, etc.)
-        const config = WINDOW_CONFIGS[id];
-        if (!config) return prevWindows;
-
-        // Mettre à jour l'état existant (si statique)
-        const updatedWindows = prevWindows.map(w => {
-            if (w.id === id) {
-                return {
-                    ...w,
-                    isMinimized: false,
-                    isFocused: true,
-                    isOpen: true,
-                    zIndexOrder: globalZIndexCounter,
-                };
-            }
-            return {
-                ...w,
-                isFocused: false,
-            };
-        });
-        
-        return updatedWindows;
+        return [...prev.map((w) => ({ ...w, isFocused: false })), newWindow];
       }
+
+      const existing = prev.find((w) => w.id === id);
+      if (!existing) return prev;
+
+      return prev.map((w) =>
+        w.id === id
+          ? { ...w, isOpen: true, isMinimized: false, isFocused: true, zIndexOrder: nextZ }
+          : { ...w, isFocused: false }
+      );
     });
-    
-    // Assurer le focus après l'ajout/mise à jour. 
-    focusWindow(targetId); 
-  }, [focusWindow]);
+  }, []);
 
   const closeWindow = useCallback((id: WindowId) => {
-    setWindows(prevWindows => {
-      const windowToClose = prevWindows.find(w => w.id === id);
-      if (!windowToClose) return prevWindows;
+    delete scrollPositionsRef.current[id];
 
-      let newWindows: WindowState[];
-      const defaultOffset = STATIC_WINDOW_OFFSETS[id as keyof typeof STATIC_WINDOW_OFFSETS];
+    setWindows((prev) => {
+      const target = prev.find((w) => w.id === id);
+      if (!target) return prev;
 
-      if (windowToClose.type === 'dynamic-project') {
-        // Supprimer complètement la fenêtre dynamique
-        newWindows = prevWindows.filter(w => w.id !== id);
-      } else {
-        // Fenêtre statique: marquer comme fermée, réinitialiser le scroll ET la position
-        newWindows = prevWindows.map(w => 
-          w.id === id ? { 
-            ...w, 
-            isOpen: false, 
-            isMinimized: false, 
-            isFocused: false, 
-            scrollPosition: 0,
-            // Réinitialiser la position à la position par défaut
-            initialX: defaultOffset?.x ?? w.initialX,
-            initialY: defaultOffset?.y ?? w.initialY,
-          } : w
-        );
-      }
-      
-      // Tenter de mettre le focus sur la fenêtre ouverte avec le zIndexOrder le plus élevé
-      const openWindows = newWindows.filter(w => w.isOpen && !w.isMinimized);
-      if (openWindows.length > 0) {
-          // Trouver la fenêtre avec le zIndexOrder max
-          const nextFocusedWindow = openWindows.reduce((prev, current) => 
-            (prev.zIndexOrder > current.zIndexOrder) ? prev : current
-          );
-          focusWindow(nextFocusedWindow.id);
-      }
-      return newWindows;
+      const spec = STATIC_SIZES[id];
+      const nextWindows =
+        target.type === "dynamic-project"
+          ? prev.filter((w) => w.id !== id)
+          : prev.map((w) => {
+              if (w.id !== id) return w;
+              const bounds = spec ? computeBounds(spec.w, spec.h, spec.idx) : null;
+              return {
+                ...w,
+                isOpen: false,
+                isMinimized: false,
+                isFocused: false,
+                initialX: bounds?.x ?? w.initialX,
+                initialY: bounds?.y ?? w.initialY,
+              };
+            });
+
+      const visible = nextWindows.filter((w) => w.isOpen && !w.isMinimized);
+      if (visible.length === 0) return nextWindows;
+
+      const topWindow = visible.reduce((a, b) => (a.zIndexOrder > b.zIndexOrder ? a : b));
+      return nextWindows.map((w) => ({
+        ...w,
+        isFocused: w.id === topWindow.id,
+      }));
     });
-  }, [focusWindow]);
+  }, []);
 
   const minimizeWindow = useCallback((id: WindowId) => {
-    setWindows(prevWindows => {
-        const newWindows = prevWindows.map(w => 
-            w.id === id ? { ...w, isMinimized: true, isFocused: false } : w
-        );
-        
-        // Trouver la prochaine fenêtre à mettre en focus (celle avec le zIndexOrder max)
-        const openWindows = newWindows.filter(w => w.isOpen && !w.isMinimized && w.id !== id);
-        if (openWindows.length > 0) {
-            const nextFocusedWindow = openWindows.reduce((prev, current) => 
-                (prev.zIndexOrder > current.zIndexOrder) ? prev : current
-            );
-            focusWindow(nextFocusedWindow.id);
-        }
-        return newWindows;
+    setWindows((prev) => {
+      const nextWindows = prev.map((w) =>
+        w.id === id ? { ...w, isMinimized: true, isFocused: false } : w
+      );
+      const visible = nextWindows.filter((w) => w.isOpen && !w.isMinimized);
+      if (visible.length === 0) return nextWindows;
+
+      const topWindow = visible.reduce((a, b) => (a.zIndexOrder > b.zIndexOrder ? a : b));
+      return nextWindows.map((w) => ({
+        ...w,
+        isFocused: w.id === topWindow.id,
+      }));
     });
-  }, [focusWindow]);
+  }, []);
+
+  const minimizeAllWindows = useCallback(() => {
+    setWindows((prev) =>
+      prev.map((w) => (w.isOpen ? { ...w, isMinimized: true, isFocused: false } : w))
+    );
+  }, []);
 
   const updateWindowPosition = useCallback((id: WindowId, x: number, y: number) => {
-    setWindows(prevWindows => prevWindows.map(w => 
-      w.id === id ? { ...w, initialX: x, initialY: y } : w
-    ));
+    setWindows((prev) =>
+      prev.map((w) => (w.id === id ? { ...w, initialX: x, initialY: y } : w))
+    );
   }, []);
 
   const updateWindowSize = useCallback((id: WindowId, width: number, height: number) => {
-    setWindows(prevWindows => prevWindows.map(w => 
-      w.id === id ? { ...w, initialWidth: width, initialHeight: height } : w
-    ));
+    setWindows((prev) =>
+      prev.map((w) =>
+        w.id === id ? { ...w, initialWidth: width, initialHeight: height } : w
+      )
+    );
   }, []);
-  
-  const updateWindowScroll = useCallback((id: WindowId, scrollPosition: number) => {
-    setWindows(prevWindows => prevWindows.map(w => 
-      w.id === id ? { ...w, scrollPosition } : w
-    ));
-  }, []);
-  
+
   const resetWindowPosition = useCallback((id: WindowId) => {
-    const defaultOffset = STATIC_WINDOW_OFFSETS[id as keyof typeof STATIC_WINDOW_OFFSETS];
-    if (!defaultOffset) return;
+    const spec = STATIC_SIZES[id];
+    if (!spec) return;
+    const bounds = computeBounds(spec.w, spec.h, spec.idx);
+    scrollPositionsRef.current[id] = 0;
 
-    setWindows(prevWindows => prevWindows.map(w => 
-      w.id === id ? { 
-        ...w, 
-        initialX: defaultOffset.x, 
-        initialY: defaultOffset.y,
-        scrollPosition: 0, // Réinitialiser le scroll aussi
-      } : w
-    ));
+    setWindows((prev) =>
+      prev.map((w) =>
+        w.id === id
+          ? {
+              ...w,
+              initialX: bounds.x,
+              initialY: bounds.y,
+              initialWidth: bounds.w,
+              initialHeight: bounds.h,
+            }
+          : w
+      )
+    );
   }, []);
 
-
-  const contextValue = useMemo(() => ({
-    windows,
-    openWindow,
-    closeWindow,
-    minimizeWindow,
-    focusWindow,
-    updateWindowPosition,
-    updateWindowSize,
-    updateWindowScroll,
-    resetWindowPosition,
-  }), [windows, openWindow, closeWindow, minimizeWindow, focusWindow, updateWindowPosition, updateWindowSize, updateWindowScroll, resetWindowPosition]);
+  const contextValue = useMemo(
+    () => ({
+      windows,
+      openWindow,
+      closeWindow,
+      minimizeWindow,
+      minimizeAllWindows,
+      focusWindow,
+      updateWindowPosition,
+      updateWindowSize,
+      getWindowScroll,
+      setWindowScroll,
+      resetWindowPosition,
+    }),
+    [
+      windows,
+      openWindow,
+      closeWindow,
+      minimizeWindow,
+      minimizeAllWindows,
+      focusWindow,
+      updateWindowPosition,
+      updateWindowSize,
+      getWindowScroll,
+      setWindowScroll,
+      resetWindowPosition,
+    ]
+  );
 
   return (
-    <WindowManagerContext.Provider value={contextValue as WindowManagerContextType}>
+    <WindowManagerContext.Provider value={contextValue}>
       {children}
     </WindowManagerContext.Provider>
   );
@@ -337,7 +357,9 @@ export const WindowManagerProvider = ({ children }: { children: React.ReactNode 
 export const useWindowManager = () => {
   const context = useContext(WindowManagerContext);
   if (context === undefined) {
-    throw new Error('useWindowManager must be used within a WindowManagerProvider');
+    throw new Error("useWindowManager must be used within a WindowManagerProvider");
   }
   return context;
 };
+
+export const useOptionalWindowManager = () => useContext(WindowManagerContext);

@@ -7,52 +7,47 @@ interface TechButtonProps extends ButtonProps {
 }
 
 const TechButton = React.forwardRef<HTMLButtonElement, TechButtonProps>(
-  ({ className, variant, size, children, ...props }, ref) => {
-    // Classes de base pour l'effet technique/moderne
-    // Utilisation d'une bordure simple et d'une légère ombre pour un effet 'UI'
-    const techClasses = "border-2 border-primary transition-all duration-150 hover:scale-[1.02] active:scale-[0.98]";
-
-    // Ajustement des couleurs pour les variantes
+  ({ className, variant = "default", size, children, ...props }, ref) => {
     let variantClasses = "";
-    
+
     switch (variant) {
       case "default":
-        // Fond primary (bleu), texte blanc
-        variantClasses = "bg-primary text-primary-foreground hover:bg-primary/90";
+        variantClasses =
+          "bg-primary text-primary-foreground border border-primary hover:bg-primary/90 font-medium";
         break;
       case "secondary":
-        // Fond secondary (gris), texte sombre/clair
-        variantClasses = "bg-secondary text-secondary-foreground hover:bg-secondary/80 border-border";
+        variantClasses =
+          "bg-surface-2 text-foreground border border-border hover:border-primary/60 hover:bg-surface-2/80";
         break;
       case "destructive":
-        // Fond destructive (rouge), texte blanc
-        variantClasses = "bg-destructive text-destructive-foreground hover:bg-destructive/90";
+        variantClasses =
+          "bg-destructive text-destructive-foreground border border-destructive hover:bg-destructive/90";
         break;
       case "outline":
-        // Fond transparent, bordure primary, texte primary
-        variantClasses = "bg-transparent text-primary hover:bg-primary/10";
+        variantClasses =
+          "bg-transparent text-foreground border border-border hover:border-primary hover:text-primary hover:bg-primary-weak/30";
         break;
       case "ghost":
-        // Fond transparent, pas de bordure, juste l'effet de hover
-        variantClasses = "bg-transparent text-foreground hover:bg-accent border-0 hover:scale-100 active:scale-100";
+        variantClasses =
+          "bg-transparent text-muted-foreground hover:text-foreground hover:bg-surface-2 border border-transparent";
         break;
       case "link":
-        // Pas de style technique appliqué, juste le lien
-        variantClasses = "text-primary underline-offset-4 hover:underline border-0 hover:scale-100 active:scale-100";
+        variantClasses =
+          "text-primary underline-offset-4 hover:underline border-0 px-0";
         break;
       default:
-        variantClasses = "bg-primary text-primary-foreground hover:bg-primary/90";
+        variantClasses =
+          "bg-primary text-primary-foreground border border-primary hover:bg-primary/90";
         break;
     }
 
-    // Si la variante est ghost ou link, on retire les classes de base techClasses
-    const finalClasses = (variant === "ghost" || variant === "link") 
-      ? cn(variantClasses, className) 
-      : cn(techClasses, variantClasses, className);
-
     return (
       <Button
-        className={finalClasses}
+        className={cn(
+          "rounded-sm transition-colors duration-150 font-sans",
+          variantClasses,
+          className
+        )}
         variant={variant === "ghost" || variant === "link" ? variant : "default"}
         size={size}
         ref={ref}

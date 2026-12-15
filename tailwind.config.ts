@@ -1,26 +1,41 @@
 import type { Config } from "tailwindcss";
+import tailwindcssAnimate from "tailwindcss-animate";
 
 export default {
   darkMode: ["class"],
-  content: [
-    "./pages/**/*.{ts,tsx}",
-    "./components/**/*.{ts,tsx}",
-    "./app/**/*.{ts,tsx}",
-    "./src/**/*.{ts,tsx}",
-  ],
+  content: ["./index.html", "./src/**/*.{ts,tsx}"],
   prefix: "",
   theme: {
     container: {
       center: true,
-      padding: "2rem",
+      padding: "1.5rem",
       screens: {
-        "2xl": "1400px",
+        "2xl": "1280px",
       },
     },
     extend: {
       fontFamily: {
-        // Garder la police 8bit si nécessaire, mais ne pas l'appliquer par défaut
-        '8bit': ['"Press Start 2P"', 'cursive'],
+        sans: [
+          "ui-sans-serif",
+          "system-ui",
+          "-apple-system",
+          "BlinkMacSystemFont",
+          '"Segoe UI"',
+          "Roboto",
+          '"Helvetica Neue"',
+          "Arial",
+          "sans-serif",
+        ],
+        mono: [
+          "ui-monospace",
+          "SFMono-Regular",
+          "Menlo",
+          "Monaco",
+          "Consolas",
+          '"Liberation Mono"',
+          '"Courier New"',
+          "monospace",
+        ],
       },
       colors: {
         border: "hsl(var(--border))",
@@ -28,9 +43,14 @@ export default {
         ring: "hsl(var(--ring))",
         background: "hsl(var(--background))",
         foreground: "hsl(var(--foreground))",
+        surface: {
+          DEFAULT: "hsl(var(--surface))",
+          2: "hsl(var(--surface-2))",
+        },
         primary: {
           DEFAULT: "hsl(var(--primary))",
           foreground: "hsl(var(--primary-foreground))",
+          weak: "hsl(var(--primary-weak))",
         },
         secondary: {
           DEFAULT: "hsl(var(--secondary))",
@@ -39,6 +59,9 @@ export default {
         destructive: {
           DEFAULT: "hsl(var(--destructive))",
           foreground: "hsl(var(--destructive-foreground))",
+        },
+        success: {
+          DEFAULT: "hsl(var(--success))",
         },
         muted: {
           DEFAULT: "hsl(var(--muted))",
@@ -56,85 +79,27 @@ export default {
           DEFAULT: "hsl(var(--card))",
           foreground: "hsl(var(--card-foreground))",
         },
-        sidebar: {
-          DEFAULT: "hsl(var(--sidebar-background))",
-          foreground: "hsl(var(--sidebar-foreground))",
-          primary: "hsl(var(--sidebar-primary))",
-          "primary-foreground": "hsl(var(--sidebar-primary-foreground))",
-          accent: "hsl(var(--sidebar-accent))",
-          "accent-foreground": "hsl(var(--sidebar-accent-foreground))",
-          border: "hsl(var(--sidebar-border))",
-          ring: "hsl(var(--sidebar-ring))",
-        },
-        // Nouvelle couleur pour le footer
-        footer: {
-          DEFAULT: "hsl(var(--footer-default))",
-          dark: "hsl(var(--footer-dark))",
-          foreground: "hsl(var(--footer-foreground))",
-          accent: "hsl(var(--footer-accent))",
-        }
       },
       borderRadius: {
-        lg: "var(--radius)",
-        md: "calc(var(--radius) - 2px)",
-        sm: "calc(var(--radius) - 4px)",
+        lg: "12px", // radius-lg (captures d'écran, images)
+        md: "8px",  // radius-md (cartes, fenêtres)
+        sm: "4px",  // radius-sm (boutons, badges)
       },
       keyframes: {
-        "accordion-down": {
-          from: {
-            height: "0",
-          },
-          to: {
-            height: "var(--radix-accordion-content-height)",
-          },
+        "blink-caret": {
+          "0%, 49%": { opacity: "1" },
+          "50%, 100%": { opacity: "0" },
         },
-        "accordion-up": {
-          from: {
-            height: "var(--radix-accordion-content-height)",
-          },
-          to: {
-            height: "0",
-          },
-        },
-        // Définition de l'animation star-drift (dérive légère + clignotement)
-        "star-drift": {
-          "0%": {
-            transform: "translate(0, 0)",
-            opacity: "var(--initial-opacity)", // Utiliser l'opacité initiale
-          },
-          "50%": {
-            transform: "translate(4px, 4px)",
-            opacity: "calc(var(--initial-opacity) * 0.7)", // Clignotement subtil
-          },
-          "100%": {
-            transform: "translate(0, 0)",
-            opacity: "var(--initial-opacity)",
-          },
-        },
-        // Animation pour les étoiles filantes rapides
-        "shooting-star": {
-          "0%": {
-            transform: "translate(0, 0) rotate(-45deg)",
-            opacity: "1",
-          },
-          "90%": {
-            opacity: "1",
-          },
-          "100%": {
-            transform: "translate(400px, 400px) rotate(-45deg)", 
-            opacity: "0",
-          },
+        "star-twinkle": {
+          "0%, 100%": { opacity: "0.4" },
+          "50%": { opacity: "0.85" },
         },
       },
       animation: {
-        "accordion-down": "accordion-down 0.2s ease-out",
-        "accordion-up": "accordion-up 0.2s ease-out",
-        // Application de l'animation star-drift
-        "star-drift": "star-drift var(--animation-duration) ease-in-out infinite alternate",
-        // Application de l'animation shooting-star
-        "shooting-star": "shooting-star var(--star-duration) linear infinite var(--star-delay)",
+        "blink-caret": "blink-caret 1s step-end infinite",
+        "star-twinkle": "star-twinkle 6s ease-in-out infinite",
       },
     },
   },
-  plugins: [require("tailwindcss-animate")],
+  plugins: [tailwindcssAnimate],
 } satisfies Config;

@@ -1,58 +1,61 @@
-import React, { useMemo } from 'react';
-import { cn } from '@/lib/utils';
+import React, { memo } from "react";
 
-const NUM_DRIFTERS = 100; // Réduction du nombre d'étoiles de fond à 100
+interface Star {
+  cx: number;
+  cy: number;
+  r: number;
+  opacity: number;
+  twinkle?: boolean;
+  delay?: string;
+}
 
-const StarField = () => {
-  const stars = useMemo(() => {
-    const drifters = Array.from({ length: NUM_DRIFTERS }, (_, i) => {
-      const size = Math.random() * 1.5 + 0.5; // Taille entre 0.5px et 2px
-      const opacity = Math.random() * 0.8 + 0.2; // Opacité entre 20% et 100%
-      const x = Math.random() * 100;
-      const y = Math.random() * 100;
-      const duration = Math.random() * 10 + 10; // Durée de l'animation entre 10s et 20s (lent)
-      const delay = Math.random() * 5; // Délai de l'animation
+// Semis déterministe de 64 points fins (1–2px, opacité 40–80%) conforme à la charte
+const STARS: Star[] = Array.from({ length: 64 }, (_, i) => {
+  // Générateur pseudo-aléatoire déterministe (évite tout calcul ou décalage d'hydratation)
+  const s1 = Math.sin((i + 1) * 12.9898) * 43758.5453;
+  const s2 = Math.sin((i + 1) * 78.233) * 43758.5453;
+  const s3 = Math.sin((i + 1) * 39.425) * 43758.5453;
+  const randX = s1 - Math.floor(s1);
+  const randY = s2 - Math.floor(s2);
+  const randR = s3 - Math.floor(s3);
 
-      return {
-        key: `drift-${i}`,
-        style: {
-          width: `${size}px`,
-          height: `${size}px`,
-          top: `${y}%`,
-          left: `${x}%`,
-          // Variables CSS pour l'animation
-          '--initial-opacity': opacity, 
-          '--animation-duration': `${duration}s`,
-          '--animation-delay': `${delay}s`,
-        } as React.CSSProperties,
-      };
-    });
+  return {
+    cx: Number((randX * 100).toFixed(2)),
+    cy: Number((randY * 100).toFixed(2)),
+    r: randR > 0.72 ? 1.5 : 1,
+    opacity: Number((0.4 + randR * 0.4).toFixed(2)),
+    twinkle: i % 5 === 0,
+    delay: `${(i % 7) * 0.9}s`,
+  };
+});
 
-    return drifters;
-  }, []);
-
+/**
+ * Champ d'étoiles ultra-léger en un seul SVG (remplace 100 divs animées).
+ * S'adapte automatiquement aux modes Nuit (#FFFFFF) et Jour (#94A3B8) via --star-color.
+ */
+const StarField: React.FC = memo(() => {
   return (
-    <div className="absolute inset-0 overflow-hidden pointer-events-none z-0">
-      {stars.map(star => {
-        return (
-          <div
-            key={star.key}
-            className={cn(
-              "absolute bg-white rounded-full",
-              "animate-star-drift" // Utilisation de la classe d'animation définie dans tailwind.config.ts
-            )}
-            style={{
-              ...star.style,
-              // Application des variables CSS pour l'animation
-              animationDuration: star.style['--animation-duration'],
-              animationDelay: star.style['--animation-delay'],
-              opacity: star.style['--initial-opacity'] as number, 
-            }}
-          />
-        );
-      })}
-    </div>
+    <svg
+      aria-hidden="true"
+      className="fixed inset-0 h-full w-full pointer-events-none select-none z-0"
+      xmlns="http://www.w3.org/2000/svg"
+    >
+      {STARS.map((star, index) => (
+        <circle
+          key={index}
+          cx={`${star.cx}%`}
+          cy={`${star.cy}%`}
+          r={star.r}
+          fill="var(--star-color)"
+          fillOpacity={star.opacity}
+          className={star.twinkle ? "animate-star-twinkle" : undefined}
+          style={star.twinkle ? { animationDelay: star.delay } : undefined}
+        />
+      ))}
+    </svg>
   );
-};
+});
+
+StarField.displayName = "StarField";
 
 export default StarField;

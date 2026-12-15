@@ -1,61 +1,72 @@
-import { passions } from "@/data/content";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { getLocalizedContent, uiStrings } from "@/data/i18n";
+import { useLanguage } from "@/context/LanguageContext";
 import { cn } from "@/lib/utils";
 import { useIsWindowsMode } from "@/hooks/use-windows-mode";
 
 const Passions = () => {
   const isWindowsMode = useIsWindowsMode();
+  const { lang } = useLanguage();
+  const data = getLocalizedContent(lang);
+  const t = uiStrings[lang].passions;
 
   return (
-    <div className={cn(
-      "py-12 md:py-20",
-      isWindowsMode ? "p-4 md:p-6" : "container"
-    )}>
-      <h1 className="text-3xl font-bold mb-2">Mes Passions</h1>
-      <p className="text-muted-foreground mb-12 text-justify">Bienvenue sur la page Mes Passions, un espace dédié à ce qui me motive et m’inspire au quotidien. Vous y découvrirez les domaines qui éveillent ma curiosité, qu’il s’agisse de technologies ou de centres d’intérêt qui enrichissent mon parcours. Explorez cette section pour mieux comprendre ce qui me passionne et alimente ma soif d’apprentissage.</p>
-      
-      <div className="space-y-16">
-        {passions.map((passion, index) => {
-          const isImageLeft = index % 2 === 0;
-          
-          return (
-            <div 
-              key={passion.title} 
-              className={cn(
-                "flex flex-col md:grid md:grid-cols-2 md:gap-12 items-center",
-                isImageLeft ? "md:flex-row" : "md:flex-row-reverse"
-              )}
-            >
-              {/* Image Column */}
-              <div className={cn(
-                "w-full mb-6 md:mb-0",
-                isImageLeft ? "order-1" : "order-2"
-              )}>
-                {passion.imageUrl && (
-                  <img 
-                    src={passion.imageUrl} 
-                    alt={passion.title} 
-                    className="object-cover rounded-lg w-full shadow-xl aspect-video" 
-                  />
-                )}
-              </div>
-              
-              {/* Text Column */}
-              <div className={cn(
-                "w-full",
-                isImageLeft ? "order-2" : "order-1"
-              )}>
-                <h2 className="text-3xl font-bold mb-4 flex items-center gap-3">
-                  <passion.icon className="h-7 w-7 text-primary" />
-                  {passion.title}
-                </h2>
-                <p className="text-muted-foreground text-lg text-justify">
-                  {passion.description}
-                </p>
-              </div>
-            </div>
-          );
-        })}
+    <div className={cn(isWindowsMode ? "p-6 md:p-8" : "container py-12 md:py-16")}>
+      <div className="max-w-5xl mx-auto space-y-10">
+        <div className="space-y-2">
+          <p className="font-mono text-xs uppercase tracking-wider text-primary">
+            {t.eyebrow}
+          </p>
+          <h1 className="text-3xl md:text-4xl font-mono font-bold text-foreground">
+            {t.title}
+          </h1>
+          <p className="text-sm md:text-base text-muted-foreground max-w-2xl">
+            {t.subtitle}
+          </p>
+        </div>
+
+        <div className="space-y-6">
+          {data.passions.map((passion, index) => {
+            const Icon = passion.icon;
+            const isImageLeft = index % 2 === 0;
+
+            return (
+              <article
+                key={passion.title}
+                className="rounded-md border border-border bg-surface p-5 md:p-6 grid grid-cols-1 md:grid-cols-2 gap-6 items-center"
+              >
+                <div className={cn(isImageLeft ? "md:order-1" : "md:order-2")}>
+                  {passion.imageUrl && (
+                    <div className="rounded-lg border border-border bg-surface-2 overflow-hidden">
+                      <div className="px-3 py-1.5 border-b border-border font-mono text-[11px] text-muted-foreground truncate">
+                        {passion.imageUrl.split("/").pop()}
+                      </div>
+                      <img
+                        src={passion.imageUrl}
+                        alt={passion.title}
+                        loading="lazy"
+                        decoding="async"
+                        className="w-full aspect-video object-cover"
+                      />
+                    </div>
+                  )}
+                </div>
+
+                <div className={cn("space-y-3", isImageLeft ? "md:order-2" : "md:order-1")}>
+                  <div className="inline-flex items-center gap-2 font-mono text-xs uppercase tracking-wider text-primary">
+                    <Icon className="h-4 w-4" strokeWidth={2} />
+                    <span>0{index + 1}</span>
+                  </div>
+                  <h2 className="text-2xl font-semibold text-foreground">
+                    {passion.title}
+                  </h2>
+                  <p className="text-sm md:text-base text-muted-foreground leading-relaxed">
+                    {passion.description}
+                  </p>
+                </div>
+              </article>
+            );
+          })}
+        </div>
       </div>
     </div>
   );

@@ -1,348 +1,376 @@
-import React, { useRef, useState, useEffect, useCallback } from 'react';
-import { X, Minus, Maximize, Minimize } from 'lucide-react';
-import { cn } from '@/lib/utils';
-import { WindowId, useWindowManager, WINDOW_CONFIGS } from './useWindowManager';
-import { useIsMobile } from '@/hooks/use-mobile';
-import { Logo } from '../Logo'; // Importation du Logo
+import React, { useRef, useState, useEffect, useCallback, memo } from "react";
+import { X, Minus, Square, Copy } from "lucide-react";
+import { cn } from "@/lib/utils";
+import { WindowId, useWindowManager, WINDOW_CONFIGS } from "./useWindowManager";
+import { useIsMobile } from "@/hooks/use-mobile";
 
 interface WindowProps {
   id: WindowId;
   title: string;
+  fileName: string;
   children: React.ReactNode;
   isFocused: boolean;
+  zIndexOrder: number;
   initialX: number;
   initialY: number;
   initialWidth: number;
   initialHeight: number;
-  // Nouvelle prop pour la position de défilement
-  scrollPosition: number; 
 }
 
-const MIN_WIDTH = 300;
-const MIN_HEIGHT = 200;
-const TASKBAR_HEIGHT = 40; // Hauteur de la barre des tâches
-const TITLEBAR_HEIGHT = 32; // Hauteur de la barre de titre (h-8 = 32px)
+const MIN_WIDTH = 340;
+const MIN_HEIGHT = 240;
+const TASKBAR_HEIGHT = 44;
+const TITLEBAR_HEIGHT = 36;
 
-export const Window = ({ id, title, children, isFocused, initialX, initialY, initialWidth, initialHeight, scrollPosition }: WindowProps) => {
-  const { closeWindow, minimizeWindow, focusWindow, updateWindowPosition, updateWindowSize, updateWindowScroll } = useWindowManager();
-  const windowRef = useRef<HTMLDivElement>(null);
-  const contentRef = useRef<HTMLDivElement>(null); // Référence à la div de contenu défilable
-  const isMobile = useIsMobile();
+export const Window = memo(
+  ({
+    id,
+    title,
+    fileName,
+    children,
+    isFocused,
+    zIndexOrder,
+    initialX,
+    initialY,
+    initialWidth,
+    initialHeight,
+  }: WindowProps) => {
+    const {
+      closeWindow,
+      minimizeWindow,
+      focusWindow,
+      updateWindowPosition,
+      updateWindowSize,
+      getWindowScroll,
+      setWindowScroll,
+    } = useWindowManager();
 
-  const [position, setPosition] = useState({ x: initialX, y: initialY });
-  const [size, setSize] = useState({ width: initialWidth, height: initialHeight });
-  const [isDragging, setIsDragging] = useState(false);
-  const [isResizing, setIsResizing] = useState<string | null>(null);
-  const [isMaximized, setIsMaximized] = useState(false);
-  const [prevPosition, setPrevPosition] = useState({ x: 0, y: 0 });
-  const [prevSize, setPrevSize] = useState({ width: 0, height: 0 });
+    const windowRef = useRef<HTMLDivElement>(null);
+    const contentRef = useRef<HTMLDivElement>(null);
+    const isMobile = useIsMobile();
 
-  // 1. Mise à jour de l'état local à partir des props
-  useEffect(() => {
-    setPosition({ x: initialX, y: initialY });
-    setSize({ width: initialWidth, height: initialHeight });
-  }, [initialX, initialY, initialWidth, initialHeight]);
+    const [isMaximized, setIsMaximized] = useState(false);
+    const [isInteracting, setIsInteracting] = useState(false);
 
-  // 2. Restauration de la position de défilement lors du montage/focus
-  useEffect(() => {
-    if (contentRef.current && !isMaximized) {
-      // Appliquer la position de défilement stockée
-      contentRef.current.scrollTop = scrollPosition;
-    }
-  }, [scrollPosition, isMaximized, isFocused]); // Déclencher lors du changement de focus ou de la restauration
+    // Refs mutables pour drag & resize à 60fps sans re-render React à chaque pixel
+    const geomRef = useRef({
+      x: initialX,
+      y: initialY,
+      width: initialWidth,
+      height: initialHeight,
+    });
+    const prevGeomRef = useRef({ ...geomRef.current });
 
-  // 3. Sauvegarde de la position de défilement lors du défilement
-  const handleScroll = useCallback(() => {
-    if (contentRef.current) {
-      updateWindowScroll(id, contentRef.current.scrollTop);
-    }
-  }, [id, updateWindowScroll]);
+    // Synchroniser si resetWindowPosition change les props initiales
+    useEffect(() => {
+      if (isMaximized) return;
+      geomRef.current = {
+        x: initialX,
+        y: initialY,
+        width: initialWidth,
+        height: initialHeight,
+      };
+      const el = windowRef.current;
+      if (el) {
+        el.style.transform = `translate3d(${initialX}px, ${initialY}px, 0)`;
+        el.style.width = `${initialWidth}px`;
+        el.style.height = `${initialHeight}px`;
+      }
+    }, [initialX, initialY, initialWidth, initialHeight, isMaximized]);
 
+    // Restauration du scroll au montage
+    useEffect(() => {
+      if (contentRef.current) {
+        contentRef.current.scrollTop = getWindowScroll(id);
+      }
+    }, [id, getWindowScroll]);
 
-  const handleMouseDown = (e: React.MouseEvent) => {
-    // Empêche le défilement automatique et le comportement par défaut
-    e.preventDefault(); 
-    e.stopPropagation(); 
+    const handleScroll = useCallback(() => {
+      if (contentRef.current) {
+        setWindowScroll(id, contentRef.current.scrollTop);
+      }
+    }, [id, setWindowScroll]);
 
-    if (isMobile) return;
-    focusWindow(id);
-    
-    const target = e.target as HTMLElement;
-    
-    // Check if resizing handle was clicked
-    const resizeHandle = target.closest('[data-resize-handle]');
-    if (resizeHandle) {
-      setIsResizing(resizeHandle.getAttribute('data-resize-handle'));
-      return;
-    }
+    const handleMaximize = useCallback(() => {
+      const el = windowRef.current;
+      if (!el) return;
 
-    // Check if title bar was clicked (excluding buttons)
-    const titleBar = target.closest('[data-title-bar]');
-    if (titleBar && !target.closest('button')) {
-      setIsDragging(true);
-    }
-  };
+      if (isMaximized) {
+        const prev = prevGeomRef.current;
+        geomRef.current = { ...prev };
+        el.style.transform = `translate3d(${prev.x}px, ${prev.y}px, 0)`;
+        el.style.width = `${prev.width}px`;
+        el.style.height = `${prev.height}px`;
+        setIsMaximized(false);
+      } else {
+        prevGeomRef.current = { ...geomRef.current };
+        el.style.transform = "translate3d(0px, 0px, 0)";
+        el.style.width = "100vw";
+        el.style.height = `calc(100vh - ${TASKBAR_HEIGHT}px)`;
+        setIsMaximized(true);
+      }
+    }, [isMaximized]);
 
-  const handleMaximize = () => {
-    if (isMaximized) {
-      // Restore
-      setPosition(prevPosition);
-      setSize(prevSize);
-      setIsMaximized(false);
-    } else {
-      // Maximize
-      setPrevPosition(position);
-      setPrevSize(size);
-      setPosition({ x: 0, y: 0 });
-      setSize({ width: window.innerWidth, height: window.innerHeight - TASKBAR_HEIGHT }); // Subtract taskbar height
-      setIsMaximized(true);
-    }
-  };
+    const startInteraction = useCallback(
+      (mode: "drag" | string, startEvent: React.PointerEvent) => {
+        if (isMobile || isMaximized) return;
+        startEvent.preventDefault();
+        startEvent.stopPropagation();
+        focusWindow(id);
 
-  const handleMouseMove = useCallback((e: MouseEvent) => {
-    if (isDragging && !isMaximized) {
-      setPosition(prev => {
-        const newX = prev.x + e.movementX;
-        let newY = prev.y + e.movementY;
-        
-        // Contrainte 1: Ne pas dépasser le haut de l'écran
-        newY = Math.max(0, newY); 
-        
-        // Contrainte 2: Ne pas dépasser le bas de l'écran (hauteur de la fenêtre - hauteur de la barre des tâches)
-        const maxBottomY = window.innerHeight - TASKBAR_HEIGHT - TITLEBAR_HEIGHT;
-        newY = Math.min(maxBottomY, newY);
-        
-        return { x: newX, y: newY };
-      });
-    } else if (isResizing && !isMaximized) {
-      
-      // Utiliser les fonctions de mise à jour d'état pour obtenir les valeurs les plus récentes
-      setSize(prevSize => {
-        setPosition(prevPos => {
-          let newWidth = prevSize.width;
-          let newHeight = prevSize.height;
-          let newX = prevPos.x;
-          let newY = prevPos.y;
+        const el = windowRef.current;
+        if (!el) return;
 
-          const movementX = e.movementX;
-          const movementY = e.movementY;
+        setIsInteracting(true);
+        const startX = startEvent.clientX;
+        const startY = startEvent.clientY;
+        const origin = { ...geomRef.current };
+        let rafId: number | null = null;
+        let nextGeom = { ...origin };
 
-          // Redimensionnement horizontal
-          if (isResizing.includes('left')) {
-            const potentialNewWidth = prevSize.width - movementX;
-            if (potentialNewWidth >= MIN_WIDTH) {
-              newWidth = potentialNewWidth;
-              newX = prevPos.x + movementX;
-            } else {
-              // Si on atteint la taille minimale, on ajuste la position pour éviter le dépassement
-              newX = prevPos.x + (prevSize.width - MIN_WIDTH);
-              newWidth = MIN_WIDTH;
+        const applyFrame = () => {
+          rafId = null;
+          el.style.transform = `translate3d(${nextGeom.x}px, ${nextGeom.y}px, 0)`;
+          if (mode !== "drag") {
+            el.style.width = `${nextGeom.width}px`;
+            el.style.height = `${nextGeom.height}px`;
+          }
+        };
+
+        const onPointerMove = (e: PointerEvent) => {
+          const dx = e.clientX - startX;
+          const dy = e.clientY - startY;
+          const maxY = window.innerHeight - TASKBAR_HEIGHT - TITLEBAR_HEIGHT;
+
+          if (mode === "drag") {
+            const x = Math.min(Math.max(-origin.width + 120, origin.x + dx), window.innerWidth - 120);
+            const y = Math.min(Math.max(0, origin.y + dy), maxY);
+            nextGeom = { ...origin, x, y };
+          } else {
+            let { x, y, width, height } = origin;
+
+            if (mode.includes("right")) {
+              width = Math.max(MIN_WIDTH, origin.width + dx);
             }
-          } else if (isResizing.includes('right')) {
-            newWidth = Math.max(MIN_WIDTH, prevSize.width + movementX);
+            if (mode.includes("left")) {
+              const proposed = origin.width - dx;
+              if (proposed >= MIN_WIDTH) {
+                width = proposed;
+                x = origin.x + dx;
+              } else {
+                x = origin.x + (origin.width - MIN_WIDTH);
+                width = MIN_WIDTH;
+              }
+            }
+            if (mode.includes("bottom")) {
+              const maxH = window.innerHeight - TASKBAR_HEIGHT - origin.y;
+              height = Math.min(maxH, Math.max(MIN_HEIGHT, origin.height + dy));
+            }
+            if (mode.includes("top")) {
+              const proposed = origin.height - dy;
+              if (proposed >= MIN_HEIGHT) {
+                const newY = Math.max(0, origin.y + dy);
+                height = origin.height + (origin.y - newY);
+                y = newY;
+              } else {
+                y = origin.y + (origin.height - MIN_HEIGHT);
+                height = MIN_HEIGHT;
+              }
+            }
+
+            nextGeom = { x, y, width, height };
           }
 
-          // Redimensionnement vertical
-          if (isResizing.includes('top')) {
-            const potentialNewHeight = prevSize.height - movementY;
-            if (potentialNewHeight >= MIN_HEIGHT) {
-              newHeight = potentialNewHeight;
-              newY = prevPos.y + movementY;
-              
-              // Contrainte 2: Ne pas dépasser le haut de l'écran lors du redimensionnement par le haut
-              newY = Math.max(0, newY);
-              
-            } else {
-              // Si on atteint la taille minimale, on ajuste la position
-              newY = prevPos.y + (prevSize.height - MIN_HEIGHT);
-              newHeight = MIN_HEIGHT;
-            }
-          } else if (isResizing.includes('bottom')) {
-            // Contrainte 3: Ne pas dépasser le bas de l'écran (hauteur de la fenêtre - hauteur de la barre des tâches)
-            const maxBottomHeight = window.innerHeight - TASKBAR_HEIGHT - prevPos.y;
-            newHeight = Math.min(maxBottomHeight, Math.max(MIN_HEIGHT, prevSize.height + movementY));
+          if (rafId === null) {
+            rafId = requestAnimationFrame(applyFrame);
           }
-          
-          // Retourner la nouvelle position et la nouvelle taille
-          // Note: React mettra à jour les deux états dans le même cycle de rendu
-          setSize({ width: newWidth, height: newHeight });
-          return { x: newX, y: newY };
-        });
-        
-        // Retourner l'ancienne taille ici car la nouvelle taille est définie dans le callback setPosition
-        return prevSize; 
-      });
-    }
-  }, [isDragging, isResizing, isMaximized]);
+        };
 
-  const handleMouseUp = useCallback(() => {
-    if (isDragging) {
-      setIsDragging(false);
-      updateWindowPosition(id, position.x, position.y);
-    }
-    if (isResizing) {
-      setIsResizing(null);
-      // Sauvegarder la position et la taille finales
-      updateWindowPosition(id, position.x, position.y); 
-      updateWindowSize(id, size.width, size.height);
-    }
-  }, [isDragging, isResizing, id, position.x, position.y, size.width, size.height, updateWindowPosition, updateWindowSize]);
+        const onPointerUp = () => {
+          if (rafId !== null) {
+            cancelAnimationFrame(rafId);
+            applyFrame();
+          }
+          geomRef.current = { ...nextGeom };
+          setIsInteracting(false);
+          updateWindowPosition(id, nextGeom.x, nextGeom.y);
+          if (mode !== "drag") {
+            updateWindowSize(id, nextGeom.width, nextGeom.height);
+          }
+          window.removeEventListener("pointermove", onPointerMove);
+          window.removeEventListener("pointerup", onPointerUp);
+        };
 
-  useEffect(() => {
-    if (isDragging || isResizing) {
-      document.addEventListener('mousemove', handleMouseMove);
-      document.addEventListener('mouseup', handleMouseUp);
-    } else {
-      document.removeEventListener('mousemove', handleMouseMove);
-      document.removeEventListener('mouseup', handleMouseUp);
-    }
+        window.addEventListener("pointermove", onPointerMove);
+        window.addEventListener("pointerup", onPointerUp);
+      },
+      [focusWindow, id, isMaximized, isMobile, updateWindowPosition, updateWindowSize]
+    );
 
-    return () => {
-      document.removeEventListener('mousemove', handleMouseMove);
-      document.removeEventListener('mouseup', handleMouseUp);
-    };
-  }, [isDragging, isResizing, handleMouseMove, handleMouseUp]);
+    const config = WINDOW_CONFIGS[id];
+    const Icon = config?.icon ?? Square;
 
-  // Z-index management: focused window gets the highest z-index
-  const zIndex = isFocused ? 1000 : 999;
-  
-  // Récupérer l'icône de la fenêtre
-  const config = WINDOW_CONFIGS[id] || { icon: X };
-  const Icon = config.icon;
-
-  // Style for the window container
-  const windowStyle: React.CSSProperties = isMaximized ? {
-    top: 0,
-    left: 0,
-    width: '100vw',
-    height: `calc(100vh - ${TASKBAR_HEIGHT}px)`, // Account for taskbar
-    zIndex: zIndex,
-  } : {
-    top: position.y,
-    left: position.x,
-    width: size.width,
-    height: size.height,
-    zIndex: zIndex,
-  };
-
-  return (
-    <div
-      ref={windowRef}
-      className={cn(
-        "fixed bg-card border border-border shadow-2xl flex flex-col transition-opacity duration-200",
-        "rounded-lg overflow-hidden",
-        isDragging && "cursor-grabbing",
-        isResizing && "cursor-crosshair",
-        isMobile && "w-full h-full top-0 left-0", // Full screen on mobile
-      )}
-      style={windowStyle}
-      onMouseDown={handleMouseDown}
-      tabIndex={-1} // Rendre la div focusable sans être dans l'ordre de tabulation
-    >
-      {/* Title Bar */}
-      <div 
+    return (
+      <div
+        ref={windowRef}
+        role="dialog"
+        aria-label={title}
+        onPointerDown={() => focusWindow(id)}
+        style={{
+          position: "fixed",
+          top: 0,
+          left: 0,
+          transform: isMaximized
+            ? "translate3d(0px, 0px, 0)"
+            : `translate3d(${geomRef.current.x}px, ${geomRef.current.y}px, 0)`,
+          width: isMaximized ? "100vw" : `${geomRef.current.width}px`,
+          height: isMaximized
+            ? `calc(100vh - ${TASKBAR_HEIGHT}px)`
+            : `${geomRef.current.height}px`,
+          zIndex: zIndexOrder,
+          willChange: isInteracting ? "transform, width, height" : "auto",
+        }}
         className={cn(
-          "flex justify-between items-center h-8 px-2 text-sm font-medium select-none",
-          isFocused ? "bg-primary text-primary-foreground" : "bg-secondary text-secondary-foreground",
-          !isMaximized && "cursor-grab"
+          "bg-surface border flex flex-col overflow-hidden",
+          isMaximized ? "rounded-none border-x-0 border-t-0" : "rounded-md",
+          isFocused ? "border-primary/70" : "border-border",
+          isInteracting && "select-none"
         )}
-        onDoubleClick={handleMaximize}
-        data-title-bar
       >
-        <div className="flex items-center gap-2 truncate">
-            <Icon className="h-4 w-4" />
-            <span>{title}</span>
-        </div>
-        
-        {/* Control Buttons */}
-        <div className="flex space-x-1">
-          <button 
-            className="p-1 hover:bg-primary-foreground/20 rounded"
-            onClick={(e) => { e.stopPropagation(); minimizeWindow(id); }}
-            title="Minimize"
-          >
-            <Minus className="h-4 w-4" />
-          </button>
-          <button 
-            className="p-1 hover:bg-primary-foreground/20 rounded"
-            onClick={(e) => { e.stopPropagation(); handleMaximize(); }}
-            title={isMaximized ? "Restore Down" : "Maximize"}
-          >
-            {isMaximized ? <Minimize className="h-4 w-4" /> : <Maximize className="h-4 w-4" />}
-          </button>
-          <button 
-            className="p-1 hover:bg-red-600 hover:text-white rounded"
-            onClick={(e) => { e.stopPropagation(); closeWindow(id); }}
-            title="Close"
-          >
-            <X className="h-4 w-4" />
-          </button>
-        </div>
-      </div>
+        {/* Barre de titre fine conforme à la charte (primary si active, surface-2 sinon) */}
+        <div
+          onPointerDown={(e) => {
+            if ((e.target as HTMLElement).closest("button")) return;
+            startInteraction("drag", e);
+          }}
+          onDoubleClick={handleMaximize}
+          className={cn(
+            "flex items-center justify-between h-9 px-3 shrink-0 select-none border-b transition-colors duration-150",
+            isFocused
+              ? "bg-primary text-primary-foreground border-primary"
+              : "bg-surface-2 text-muted-foreground border-border",
+            !isMaximized && "cursor-grab active:cursor-grabbing"
+          )}
+        >
+          <div className="flex items-center gap-2 min-w-0">
+            <Icon className="h-3.5 w-3.5 shrink-0" strokeWidth={2} />
+            <span className="font-mono text-xs font-semibold truncate">{title}</span>
+            <span
+              className={cn(
+                "hidden sm:inline font-mono text-[11px] truncate",
+                isFocused ? "opacity-75" : "opacity-60"
+              )}
+            >
+              — {fileName}
+            </span>
+          </div>
 
-      {/* Content Area */}
-      <div 
-        ref={contentRef}
-        className="flex-grow overflow-y-auto bg-background"
-        onScroll={handleScroll}
-      >
-        {children}
-      </div>
+          {/* Boutons de contrôle fenêtre */}
+          <div className="flex items-center gap-1 shrink-0 ml-2">
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                minimizeWindow(id);
+              }}
+              aria-label="Réduire"
+              title="Réduire"
+              className={cn(
+                "h-6 w-6 inline-flex items-center justify-center rounded-sm transition-colors",
+                isFocused
+                  ? "hover:bg-primary-foreground/15"
+                  : "hover:bg-border text-foreground"
+              )}
+            >
+              <Minus className="h-3.5 w-3.5" strokeWidth={2} />
+            </button>
 
-      {/* Resize Handles (Desktop only) */}
-      {!isMaximized && !isMobile && (
-        <>
-          {/* Bottom Right Corner */}
-          <div 
-            className="absolute bottom-0 right-0 w-3 h-3 cursor-nwse-resize z-10" 
-            data-resize-handle="bottom-right"
-            onMouseDown={(e) => { e.stopPropagation(); handleMouseDown(e as unknown as React.MouseEvent); }}
-          />
-          {/* Right Edge */}
-          <div 
-            className="absolute right-0 top-0 h-full w-1 cursor-ew-resize z-10" 
-            data-resize-handle="right"
-            onMouseDown={(e) => { e.stopPropagation(); handleMouseDown(e as unknown as React.MouseEvent); }}
-          />
-          {/* Bottom Edge */}
-          <div 
-            className="absolute bottom-0 left-0 w-full h-1 cursor-ns-resize z-10" 
-            data-resize-handle="bottom"
-            onMouseDown={(e) => { e.stopPropagation(); handleMouseDown(e as unknown as React.MouseEvent); }}
-          />
-          
-          {/* Top Left Corner */}
-          <div 
-            className="absolute top-0 left-0 w-3 h-3 cursor-nwse-resize z-10" 
-            data-resize-handle="top-left"
-            onMouseDown={(e) => { e.stopPropagation(); handleMouseDown(e as unknown as React.MouseEvent); }}
-          />
-          {/* Top Right Corner */}
-          <div 
-            className="absolute top-0 right-0 w-3 h-3 cursor-nesw-resize z-10" 
-            data-resize-handle="top-right"
-            onMouseDown={(e) => { e.stopPropagation(); handleMouseDown(e as unknown as React.MouseEvent); }}
-          />
-          {/* Bottom Left Corner */}
-          <div 
-            className="absolute bottom-0 left-0 w-3 h-3 cursor-nesw-resize z-10" 
-            data-resize-handle="bottom-left"
-            onMouseDown={(e) => { e.stopPropagation(); handleMouseDown(e as unknown as React.MouseEvent); }}
-          />
-          {/* Top Edge */}
-          <div 
-            className="absolute top-0 left-0 w-full h-1 cursor-ns-resize z-10" 
-            data-resize-handle="top"
-            onMouseDown={(e) => { e.stopPropagation(); handleMouseDown(e as unknown as React.MouseEvent); }}
-          />
-          {/* Left Edge */}
-          <div 
-            className="absolute left-0 top-0 h-full w-1 cursor-ew-resize z-10" 
-            data-resize-handle="left"
-            onMouseDown={(e) => { e.stopPropagation(); handleMouseDown(e as unknown as React.MouseEvent); }}
-          />
-        </>
-      )}
-    </div>
-  );
-};
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                handleMaximize();
+              }}
+              aria-label={isMaximized ? "Restaurer" : "Agrandir"}
+              title={isMaximized ? "Restaurer" : "Agrandir"}
+              className={cn(
+                "h-6 w-6 inline-flex items-center justify-center rounded-sm transition-colors",
+                isFocused
+                  ? "hover:bg-primary-foreground/15"
+                  : "hover:bg-border text-foreground"
+              )}
+            >
+              {isMaximized ? (
+                <Copy className="h-3 w-3" strokeWidth={2} />
+              ) : (
+                <Square className="h-3 w-3" strokeWidth={2} />
+              )}
+            </button>
+
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                closeWindow(id);
+              }}
+              aria-label="Fermer"
+              title="Fermer"
+              className="h-6 w-6 inline-flex items-center justify-center rounded-sm transition-colors hover:bg-destructive hover:text-destructive-foreground"
+            >
+              <X className="h-3.5 w-3.5" strokeWidth={2} />
+            </button>
+          </div>
+        </div>
+
+        {/* Zone de contenu */}
+        <div
+          ref={contentRef}
+          onScroll={handleScroll}
+          className="flex-grow overflow-y-auto bg-background"
+        >
+          {children}
+        </div>
+
+        {/* Poignées de redimensionnement (Desktop uniquement) */}
+        {!isMaximized && !isMobile && (
+          <>
+            <div
+              className="absolute right-0 top-9 bottom-2 w-1.5 cursor-ew-resize z-10"
+              onPointerDown={(e) => startInteraction("right", e)}
+            />
+            <div
+              className="absolute left-0 top-9 bottom-2 w-1.5 cursor-ew-resize z-10"
+              onPointerDown={(e) => startInteraction("left", e)}
+            />
+            <div
+              className="absolute bottom-0 left-2 right-2 h-1.5 cursor-ns-resize z-10"
+              onPointerDown={(e) => startInteraction("bottom", e)}
+            />
+            <div
+              className="absolute top-0 left-2 right-2 h-1 cursor-ns-resize z-10"
+              onPointerDown={(e) => startInteraction("top", e)}
+            />
+            <div
+              className="absolute bottom-0 right-0 w-3.5 h-3.5 cursor-nwse-resize z-20"
+              onPointerDown={(e) => startInteraction("bottom-right", e)}
+            />
+            <div
+              className="absolute bottom-0 left-0 w-3.5 h-3.5 cursor-nesw-resize z-20"
+              onPointerDown={(e) => startInteraction("bottom-left", e)}
+            />
+            <div
+              className="absolute top-0 right-0 w-3.5 h-3.5 cursor-nesw-resize z-20"
+              onPointerDown={(e) => startInteraction("top-right", e)}
+            />
+            <div
+              className="absolute top-0 left-0 w-3.5 h-3.5 cursor-nwse-resize z-20"
+              onPointerDown={(e) => startInteraction("top-left", e)}
+            />
+          </>
+        )}
+      </div>
+    );
+  }
+);
+
+Window.displayName = "Window";

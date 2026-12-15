@@ -1,68 +1,60 @@
-import React, { useState, useEffect } from 'react';
-import { cn } from '@/lib/utils';
+import React, { useState, useEffect, useRef } from "react";
+import { cn } from "@/lib/utils";
 
 interface TypingEffectProps {
   text: string;
-  speed?: number; // Vitesse en ms par caractère
+  speed?: number;
   className?: string;
-  onFinish?: () => void; // Nouveau prop
+  showCursor?: boolean;
+  onFinish?: () => void;
 }
 
-export const TypingEffect: React.FC<TypingEffectProps> = ({ 
-  text, 
-  speed = 100, 
+export const TypingEffect: React.FC<TypingEffectProps> = ({
+  text,
+  speed = 70,
   className,
-  onFinish
+  showCursor = true,
+  onFinish,
 }) => {
-  const [displayedText, setDisplayedText] = useState('');
-  const [isFinished, setIsFinished] = useState(false);
-  const [cursorVisible, setCursorVisible] = useState(true);
+  const prefersReducedMotion =
+    typeof window !== "undefined" &&
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-  // Logique de frappe unique
+  const [displayedText, setDisplayedText] = useState(prefersReducedMotion ? text : "");
+  const [isFinished, setIsFinished] = useState(prefersReducedMotion);
+  const onFinishRef = useRef(onFinish);
+  onFinishRef.current = onFinish;
+
   useEffect(() => {
-    if (isFinished) return;
+    if (prefersReducedMotion) {
+      setDisplayedText(text);
+      setIsFinished(true);
+      onFinishRef.current?.();
+      return;
+    }
 
     if (displayedText.length < text.length) {
       const timeout = setTimeout(() => {
-        setDisplayedText(text.substring(0, displayedText.length + 1));
+        setDisplayedText(text.slice(0, displayedText.length + 1));
       }, speed);
       return () => clearTimeout(timeout);
-    } else {
-      setIsFinished(true);
-      if (onFinish) {
-        onFinish(); // Appel de la fonction de fin
-      }
     }
-  }, [displayedText, text, speed, isFinished, onFinish]);
 
-  // Curseur clignotant (s'arrête après la frappe)
-  useEffect(() => {
-    if (!isFinished) return;
-
-    const cursorInterval = setInterval(() => {
-      setCursorVisible(prev => !prev);
-    }, 500);
-    return () => clearInterval(cursorInterval);
-  }, [isFinished]);
-
-  const cursor = (
-    <span 
-      className={cn(
-        "inline-block w-1 h-full ml-1 align-middle",
-        "border-r-2 border-primary animate-[blink-caret_0.75s_step-end_infinite]",
-        // Le curseur est visible uniquement pendant la frappe ou après la fin
-        isFinished && cursorVisible ? "opacity-100" : "opacity-0",
-        !isFinished && "opacity-100" // Toujours visible pendant la frappe
-      )}
-      style={{ height: '1em', width: '0.1em' }}
-    >
-    </span>
-  );
+    if (!isFinished) {
+      setIsFinished(true);
+      onFinishRef.current?.();
+    }
+  }, [displayedText, text, speed, isFinished, prefersReducedMotion]);
 
   return (
-    <span className={cn("font-mono whitespace-pre", className)}>
+    <span className={cn("font-mono", className)}>
       {displayedText}
-      {cursor}
+      {showCursor && (
+        <span
+          aria-hidden="true"
+          className="inline-block w-[0.55ch] h-[0.95em] ml-1 align-middle bg-primary animate-blink-caret"
+        />
+      )}
     </span>
   );
 };

@@ -1,93 +1,76 @@
-import { Toaster as Sonner } from "@/components/ui/sonner";
-import { TooltipProvider } from "@/components/ui/tooltip";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import React, { Suspense, lazy } from "react";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
-import React, { useState, useEffect } from "react";
-
-import { Layout } from "@/components/Layout";
-import Index from "./pages/Index";
-import About from "./pages/About";
-import Skills from "./pages/Skills";
-import Portfolio from "./pages/Portfolio";
-import Passions from "./pages/Passions";
-import NotFound from "./pages/NotFound";
 import { ThemeProvider } from "./components/ThemeProvider";
-import { CursorFollower } from "./components/CursorFollower";
-import ScrollToTop from "./components/ScrollToTop";
+import { LanguageProvider } from "./context/LanguageContext";
 import { DisplayModeProvider, useDisplayMode } from "./context/DisplayModeContext";
-import { WindowsLayout } from "./components/windows/WindowsLayout";
-import { WindowManagerProvider } from "./components/windows/useWindowManager";
-import { LoadingScreen } from "./components/LoadingScreen";
-import { useIsMobile } from "./hooks/use-mobile"; // Importation
+import { Layout } from "@/components/Layout";
+import ScrollToTop from "./components/ScrollToTop";
+import Index from "./pages/Index";
 
-const queryClient = new QueryClient();
+const WindowsDesktopShell = lazy(() => import("./components/windows/WindowsLayout"));
 
-// Composant qui gère le rendu conditionnel
+const About = lazy(() => import("./pages/About"));
+const Miage = lazy(() => import("./pages/Miage"));
+const Skills = lazy(() => import("./pages/Skills"));
+const Portfolio = lazy(() => import("./pages/Portfolio"));
+const CV = lazy(() => import("./pages/CV"));
+const TerminalPage = lazy(() => import("./pages/Terminal"));
+const Passions = lazy(() => import("./pages/Passions"));
+const NotFound = lazy(() => import("./pages/NotFound"));
+
+const RouteFallback = () => (
+  <div className="min-h-[60vh] flex items-center justify-center font-mono text-xs text-muted-foreground">
+    Chargement...
+  </div>
+);
+
+const DesktopFallback = () => (
+  <div className="h-screen w-screen bg-background flex items-center justify-center font-mono text-xs text-muted-foreground">
+    Initialisation du bureau...
+  </div>
+);
+
 const AppContent = () => {
   const { mode } = useDisplayMode();
-  const isMobile = useIsMobile(); // Utilisation du hook pour déterminer si nous sommes sur mobile
-  const [isLoaded, setIsLoaded] = useState(false);
-  
-  // Déclenche le chargement uniquement si le mode est 'windows'
-  useEffect(() => {
-    // Si le mode est 'classic' (forcé par mobile ou choisi par l'utilisateur), on considère que c'est chargé
-    if (mode === 'classic') {
-      setIsLoaded(true);
-    } else if (mode === 'windows' && !isLoaded) {
-      // Si mode 'windows', on attend le chargement (géré par LoadingScreen)
-      // Si isLoaded est déjà true, on ne fait rien.
-    }
-  }, [mode, isLoaded]);
 
-  // Les routes sont définies une seule fois, mais le Layout change
-  const routes = (
-    <Routes>
-      <Route path="/" element={<Index />} />
-      <Route path="/about" element={<About />} />
-      <Route path="/skills" element={<Skills />} />
-      <Route path="/portfolio" element={<Portfolio />} />
-      <Route path="/passions" element={<Passions />} />
-      <Route path="*" element={<NotFound />} />
-    </Routes>
-  );
-
-  if (mode === 'windows') {
-    if (!isLoaded) {
-      // Le LoadingScreen appelle setIsLoaded(true) après 3s
-      return <LoadingScreen onLoaded={() => setIsLoaded(true)} delay={3000} />;
-    }
-    
-    // En mode Windows, toutes les pages sont gérées par WindowsLayout
+  if (mode === "windows") {
     return (
-      <WindowManagerProvider>
-        <WindowsLayout>{routes}</WindowsLayout>
-      </WindowManagerProvider>
+      <Suspense fallback={<DesktopFallback />}>
+        <WindowsDesktopShell />
+      </Suspense>
     );
   }
 
-  // Mode Classique (y compris si isMobile est vrai)
   return (
     <Layout>
       <ScrollToTop />
-      {routes}
+      <Suspense fallback={<RouteFallback />}>
+        <Routes>
+          <Route path="/" element={<Index />} />
+          <Route path="/about" element={<About />} />
+          <Route path="/miage" element={<Miage />} />
+          <Route path="/skills" element={<Skills />} />
+          <Route path="/portfolio" element={<Portfolio />} />
+          <Route path="/cv" element={<CV />} />
+          <Route path="/terminal" element={<TerminalPage />} />
+          <Route path="/passions" element={<Passions />} />
+          <Route path="*" element={<NotFound />} />
+        </Routes>
+      </Suspense>
     </Layout>
   );
 };
 
 const App = () => (
-  <QueryClientProvider client={queryClient}>
-    <ThemeProvider defaultTheme="system" attribute="class">
-      <CursorFollower />
-      <TooltipProvider>
-        <Sonner />
-        <BrowserRouter>
-          <DisplayModeProvider>
-            <AppContent />
-          </DisplayModeProvider>
-        </BrowserRouter>
-      </TooltipProvider>
-    </ThemeProvider>
-  </QueryClientProvider>
+  <ThemeProvider defaultTheme="dark" attribute="class" enableSystem={false}>
+    <LanguageProvider>
+      <BrowserRouter>
+        <DisplayModeProvider>
+          <AppContent />
+        </DisplayModeProvider>
+      </BrowserRouter>
+    </LanguageProvider>
+  </ThemeProvider>
 );
 
 export default App;

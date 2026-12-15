@@ -1,8 +1,8 @@
-import React from 'react';
-import { ArrowUpRight, ExternalLink } from 'lucide-react';
-import { TechButton } from '../TechButton';
-import { personalInfo } from '@/data/content';
-import { WINDOW_CONFIGS, WindowId } from './useWindowManager';
+import { ExternalLink, Copy, Check } from "lucide-react";
+import { useState } from "react";
+import { TechButton } from "../TechButton";
+import { personalInfo } from "@/data/content";
+import { WINDOW_CONFIGS, WindowId } from "./useWindowManager";
 
 interface SocialLinkWindowProps {
   windowId: WindowId;
@@ -11,32 +11,61 @@ interface SocialLinkWindowProps {
 }
 
 export const SocialLinkWindow = ({ windowId, url, label }: SocialLinkWindowProps) => {
+  const [copied, setCopied] = useState(false);
   const config = WINDOW_CONFIGS[windowId];
   const Icon = config.icon;
-  
-  const socialName = config.title;
-  
-  // Trouver la description ou l'information pertinente
-  let description = `Cliquez sur le bouton ci-dessous pour ouvrir mon profil ${socialName} dans un nouvel onglet.`;
-  
-  if (windowId === 'email') {
-      description = `Ceci est mon adresse email universitaire. Cliquez sur le bouton pour ouvrir votre client de messagerie et me contacter.`;
-  }
+  const isEmail = windowId === "email";
+
+  const handleCopyEmail = async () => {
+    try {
+      await navigator.clipboard.writeText(personalInfo.universityEmail);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      // Fallback silencieux
+    }
+  };
 
   return (
     <div className="p-6 flex flex-col items-center justify-center h-full text-center">
-      <Icon className="h-16 w-16 text-primary mb-4" />
-      <h1 className="text-2xl font-bold mb-2 text-foreground">{socialName}</h1>
-      
-      <p className="text-muted-foreground mb-8 max-w-xs">
-        {description}
+      <div className="h-14 w-14 rounded-md border border-border bg-surface flex items-center justify-center text-primary mb-4">
+        <Icon className="h-7 w-7" strokeWidth={2} />
+      </div>
+
+      <h1 className="font-mono text-xl font-bold text-foreground mb-2">
+        {config.title}
+      </h1>
+
+      <p className="text-sm text-muted-foreground mb-5 max-w-xs">
+        {isEmail
+          ? personalInfo.universityEmail
+          : `Ouvrir mon profil ${config.title} dans un nouvel onglet.`}
       </p>
-      
-      <a href={url} target="_blank" rel="noreferrer">
-        <TechButton>
-          {label} <ExternalLink className="ml-2 h-4 w-4" />
-        </TechButton>
-      </a>
+
+      <div className="flex flex-wrap items-center justify-center gap-2">
+        <a href={url} target={isEmail ? undefined : "_blank"} rel="noreferrer">
+          <TechButton size="sm">
+            {label}
+            <ExternalLink className="ml-2 h-3.5 w-3.5" strokeWidth={2} />
+          </TechButton>
+        </a>
+
+        {isEmail && (
+          <TechButton variant="outline" size="sm" onClick={handleCopyEmail}>
+            {copied ? (
+              <>
+                <Check className="mr-1.5 h-3.5 w-3.5 text-success" strokeWidth={2} />
+                Copié
+              </>
+            ) : (
+              <>
+                <Copy className="mr-1.5 h-3.5 w-3.5" strokeWidth={2} />
+                Copier
+              </>
+            )}
+          </TechButton>
+        )}
+      </div>
     </div>
   );
 };

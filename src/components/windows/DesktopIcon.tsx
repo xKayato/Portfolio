@@ -1,34 +1,43 @@
-import React from 'react';
-import { cn } from '@/lib/utils';
-import { WindowId, WINDOW_CONFIGS, useWindowManager } from './useWindowManager';
+import { cn } from "@/lib/utils";
+import { WindowId, WINDOW_CONFIGS, useWindowManager } from "./useWindowManager";
 
 interface DesktopIconProps {
   windowId: WindowId;
 }
 
 export const DesktopIcon = ({ windowId }: DesktopIconProps) => {
-  const { openWindow } = useWindowManager();
+  const { openWindow, windows } = useWindowManager();
   const config = WINDOW_CONFIGS[windowId];
-  const Icon = config.icon;
+  if (!config) return null;
 
-  const handleClick = () => {
-    openWindow(windowId);
-  };
+  const Icon = config.icon;
+  const winState = windows.find((w) => w.id === windowId);
+  const isActive = Boolean(winState?.isOpen && !winState?.isMinimized);
 
   return (
     <button
+      type="button"
+      onClick={() => openWindow(windowId)}
       className={cn(
-        "flex flex-col items-center w-24 p-2 m-2", // Augmentation de la largeur et du padding
-        "text-white text-xs text-center cursor-pointer select-none",
-        "hover:bg-blue-500/50 rounded transition-colors duration-100"
+        "group flex flex-col items-center justify-start w-[92px] p-2 rounded-md border transition-colors duration-150 select-none text-center",
+        isActive
+          ? "bg-primary-weak/60 border-primary/50"
+          : "bg-transparent border-transparent hover:bg-surface/80 hover:border-border"
       )}
-      onDoubleClick={handleClick}
-      onClick={(e) => {
-        // Simple click selection logic could go here if needed
-      }}
     >
-      <Icon className="h-10 w-10 mb-1 text-white drop-shadow-md" /> {/* Augmentation de la taille de l'icône */}
-      <span className="break-words leading-tight drop-shadow-lg">{config.title}</span>
+      <div
+        className={cn(
+          "h-11 w-11 rounded-md border flex items-center justify-center mb-1.5 transition-colors",
+          isActive
+            ? "bg-surface border-primary text-primary"
+            : "bg-surface border-border text-primary group-hover:border-primary/60"
+        )}
+      >
+        <Icon className="h-5 w-5" strokeWidth={2} />
+      </div>
+      <span className="text-[11px] font-mono leading-tight text-foreground break-words line-clamp-2">
+        {config.title}
+      </span>
     </button>
   );
 };

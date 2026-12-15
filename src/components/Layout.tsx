@@ -1,7 +1,7 @@
+import React from "react";
 import { Header } from "./Header";
 import { Footer } from "./Footer";
-import StarField from "./windows/StarField"; // Importation de StarField
-import React from "react";
+import StarField from "./windows/StarField";
 
 interface LayoutProps {
   children: React.ReactNode;
@@ -9,17 +9,13 @@ interface LayoutProps {
 
 export const Layout = ({ children }: LayoutProps) => {
   return (
-    <div className="min-h-screen flex flex-col relative">
-      {/* Star Field (visible en mode sombre, positionné en arrière-plan) */}
-      <div className="absolute inset-0 dark:block hidden -z-10">
-        <StarField />
-      </div>
-      
+    <div className="min-h-screen flex flex-col relative bg-background text-foreground">
+      <StarField />
       <Header />
-      <main className="flex-grow relative z-0">
-        {children}
-      </main>
-      <Footer />
+      <main className="flex-grow relative z-10">{children}</main>
+      <div className="relative z-10">
+        <Footer />
+      </div>
     </div>
   );
 };

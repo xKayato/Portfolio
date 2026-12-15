@@ -1,0 +1,461 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CV — Thomas Deloup</title>
+  <style>
+    :root {
+      --sidebar: #355075;
+      --sidebar-deep: #243B5C;
+      --sidebar-ink: #FFFFFF;
+      --sidebar-muted: #DCE6F2;
+      --sidebar-accent: #66CCFF;
+      --navy: #0B2963;
+      --primary: #1449B8;
+      --ink: #0F172A;
+      --ink-muted: #334155;
+      --surface: #FFFFFF;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    @page { size: A4; margin: 0; }
+    html, body {
+      width: 210mm;
+      height: 297mm;
+      font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background: #CBD5E1;
+      color: var(--ink);
+      font-size: 12px;
+      line-height: 1.44;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+    .sheet {
+      width: 210mm;
+      height: 297mm;
+      margin: 0 auto;
+      background: var(--surface);
+      display: grid;
+      grid-template-columns: 74mm 1fr;
+      overflow: hidden;
+    }
+    @media screen {
+      html, body { width: auto; height: auto; padding: 14px 0; background: #CBD5E1; overflow: auto; }
+      .sheet { box-shadow: 0 4px 20px rgba(0,0,0,0.12); }
+    }
+    @media print {
+      body { background: #FFFFFF; padding: 0; }
+      .sheet { box-shadow: none; }
+    }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+
+    /* Colonne gauche — flux continu sans trous, fidèle à l'ancien CV */
+    .sidebar {
+      background: var(--sidebar);
+      color: var(--sidebar-ink);
+      padding: 18px 16px 14px 16px;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-start;
+    }
+    .photo-wrap {
+      display: flex;
+      justify-content: center;
+      margin-bottom: 14px;
+    }
+    .photo {
+      width: 174px;
+      height: 174px;
+      border-radius: 9999px;
+      object-fit: cover;
+      border: 9px solid #FFFFFF;
+      background: #1C1C22;
+    }
+    .side-block {
+      padding: 11px 0 11px 0;
+      border-top: 2.5px dashed rgba(255, 255, 255, 0.42);
+    }
+    .side-block.first { border-top: none; padding-top: 0; }
+    .side-block:last-child { padding-bottom: 0; }
+    .side-title {
+      font-size: 19.5px;
+      font-weight: 900;
+      letter-spacing: 0.04em;
+      color: #FFFFFF;
+      margin-bottom: 8px;
+      text-transform: uppercase;
+    }
+    .contact-ul { list-style: none; display: flex; flex-direction: column; gap: 6.5px; font-size: 12.4px; }
+    .contact-ul li { display: flex; align-items: center; gap: 8px; color: var(--sidebar-muted); word-break: break-word; }
+    .contact-ul svg { color: var(--sidebar-accent); flex-shrink: 0; }
+    .contact-ul a { color: #FFFFFF; text-decoration: none; }
+
+    .lang-ul { list-style: none; display: flex; flex-direction: column; gap: 5px; font-size: 13px; }
+    .lang-ul strong { color: #FFFFFF; }
+    .lang-ul span { color: var(--sidebar-muted); }
+
+    .interest-item { margin-bottom: 10px; }
+    .interest-item:last-child { margin-bottom: 0; }
+    .interest-head {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-weight: 800;
+      font-size: 14.5px;
+      color: #FFFFFF;
+      margin-bottom: 3px;
+    }
+    .interest-head svg { color: var(--sidebar-accent); flex-shrink: 0; }
+    .interest-desc { font-size: 12.4px; color: var(--sidebar-muted); line-height: 1.38; }
+    .interest-desc strong { color: #FFFFFF; font-weight: 700; }
+
+    .cert-ul { list-style: none; display: flex; flex-direction: column; gap: 7px; }
+    .cert-item {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+    }
+    .cert-thumb {
+      width: 30px;
+      height: 30px;
+      border-radius: 4px;
+      object-fit: contain;
+      background: #FFFFFF;
+      padding: 1.5px;
+      flex-shrink: 0;
+    }
+    .cert-name { font-weight: 700; font-size: 12.2px; color: #FFFFFF; line-height: 1.24; }
+
+    /* Colonne droite principale — échelle typographique identique à l'ancien CV */
+    .main {
+      padding: 16px 22px 14px 22px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .header-area {
+      position: relative;
+      padding-right: 54px;
+    }
+    .logo-corner {
+      position: absolute;
+      top: 0;
+      right: 0;
+      height: 34px;
+      width: auto;
+    }
+    .fullname {
+      font-size: 44px;
+      font-weight: 900;
+      letter-spacing: 0.01em;
+      color: var(--navy);
+      line-height: 0.98;
+    }
+    .age-line {
+      font-size: 21px;
+      font-weight: 800;
+      color: #6B7B8F;
+      margin-top: 5px;
+      line-height: 1.15;
+    }
+    .role-big {
+      font-size: 20px;
+      font-weight: 800;
+      color: #546982;
+      margin-top: 2px;
+      line-height: 1.18;
+    }
+    .role-italic {
+      font-size: 14.5px;
+      font-style: italic;
+      color: #6B7B8F;
+      margin-top: 3px;
+    }
+
+    /* Pastille-onglet connectée à la barre gauche (signature de l'ancien CV) */
+    .sec-head {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      margin: 0 0 8px 0;
+    }
+    .sec-pill {
+      margin-left: -22px;
+      padding-left: 22px;
+      padding-right: 13px;
+      height: 36px;
+      background: var(--sidebar);
+      color: #FFFFFF;
+      border-radius: 0 9999px 9999px 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .sec-bar {
+      height: 7px;
+      background: var(--sidebar);
+      border-radius: 9999px;
+      flex: 1;
+    }
+    .sec-title {
+      font-size: 20px;
+      font-weight: 900;
+      letter-spacing: 0.04em;
+      color: var(--sidebar-deep);
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+
+    .entry { margin-bottom: 8px; }
+    .entry:last-child { margin-bottom: 0; }
+    .entry-head {
+      font-size: 14px;
+      line-height: 1.25;
+      margin-bottom: 2.5px;
+      color: var(--sidebar-deep);
+    }
+    .entry-date { font-weight: 800; color: var(--sidebar-deep); }
+    .entry-sep { color: var(--sidebar); margin: 0 5px; font-weight: 700; }
+    .entry-title { font-weight: 500; color: #334155; }
+
+    .bullets {
+      margin-left: 18px;
+      color: var(--ink-muted);
+      font-size: 11.7px;
+      line-height: 1.38;
+    }
+    .bullets li { margin-bottom: 2px; }
+    .bullets strong { color: var(--ink); font-weight: 700; }
+
+    .skills-ul {
+      margin-left: 18px;
+      color: var(--ink-muted);
+      font-size: 12px;
+      line-height: 1.44;
+    }
+    .skills-ul li { margin-bottom: 2.5px; }
+    .skills-ul strong { color: var(--ink); font-weight: 700; }
+
+    .soft-row {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 14px;
+    }
+    .qr-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      flex-shrink: 0;
+    }
+    .qr-label {
+      font-size: 10.5px;
+      font-weight: 800;
+      color: var(--navy);
+      margin-bottom: 3px;
+    }
+    .qr-frame {
+      width: 96px;
+      height: 96px;
+      border: 1.5px solid #CBD5E1;
+      border-radius: 4px;
+      padding: 2px;
+      background: #FFFFFF;
+    }
+    .qr-frame svg { width: 100%; height: 100%; display: block; }
+  </style>
+</head>
+<body>
+  <div class="sheet">
+    <!-- COLONNE GAUCHE (blocs répartis uniformément de haut en bas, zéro trou) -->
+    <aside class="sidebar">
+      <div class="photo-wrap">
+        <img src="CV_photo.jpg" alt="Thomas Deloup" class="photo" />
+      </div>
+
+      <div class="side-block first">
+        <div class="side-title">CONTACT</div>
+        <ul class="contact-ul">
+          <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg><a href="https://deloup.vercel.app">deloup.vercel.app</a></li>
+          <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg><span>Cagnes-sur-Mer, 06800 (FR)</span></li>
+          <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg><a href="mailto:thomas.deloup@etu.univ-cotedazur.fr">thomas.deloup@etu.univ-cotedazur.fr</a></li>
+          <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg><a href="tel:+33695565974">+33 6 95 56 59 74</a></li>
+          <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg><a href="https://github.com/xKayato/">github.com/xKayato</a></li>
+        </ul>
+      </div>
+
+      <div class="side-block">
+        <div class="side-title">LANGUAGES</div>
+        <ul class="lang-ul">
+          <li><strong>French</strong> <span class="mono">|</span> <span>Native</span></li><li><strong>English</strong> <span class="mono">|</span> <span>B2+ (TOEIC 830)</span></li><li><strong>Italian</strong> <span class="mono">|</span> <span>A1+ Beginner</span></li>
+        </ul>
+      </div>
+
+      <div class="side-block">
+        <div class="side-title">INTERESTS</div>
+        <div class="interest-item">
+              <div class="interest-head"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="16" height="16" x="4" y="4" rx="2"/><rect width="6" height="6" x="9" y="9" rx="1"/><path d="M15 2v2M15 20v2M2 15h2M2 9h2M20 15h2M20 9h2M9 2v2M9 20v2"/></svg><span>PC Hardware &amp; Gaming Tech</span></div>
+              <div class="interest-desc">Passionate about custom PC hardware &amp; architectures (<strong>NVIDIA</strong>, <strong>INTEL</strong>, <strong>AMD</strong>).</div>
+            </div><div class="interest-item">
+              <div class="interest-head"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="6" x2="10" y1="12" y2="12"/><line x1="8" x2="8" y1="10" y2="14"/><line x1="15" x2="15.01" y1="13" y2="13"/><line x1="18" x2="17.99" y1="11" y2="11"/><rect width="20" height="12" x="2" y="6" rx="2"/></svg><span>Video Games &amp; E-Sports</span></div>
+              <div class="interest-desc">Competitive gaming &amp; e-sports enthusiast following major tournaments.</div>
+            </div>
+      </div>
+
+      <div class="side-block">
+        <div class="side-title">CERTIFICATIONS</div>
+        <ul class="cert-ul">
+          <li class="cert-item">
+                <img src="cert-toeic.webp" alt="TOEIC 830" class="cert-thumb" />
+                <div class="cert-name">TOEIC: 830/990 (L 445 · R 385)</div>
+              </li><li class="cert-item">
+                <img src="cert-stormshield.webp" alt="Stormshield CSNA" class="cert-thumb" />
+                <div class="cert-name">Stormshield CSNA (SNS Firewall)</div>
+              </li><li class="cert-item">
+                <img src="cert-ccna3.webp" alt="CCNA 3" class="cert-thumb" />
+                <div class="cert-name">CCNA 3 — Enterprise &amp; Security</div>
+              </li><li class="cert-item">
+                <img src="ccna2.webp" alt="CCNA 2" class="cert-thumb" />
+                <div class="cert-name">CCNA 2 — Switching &amp; Routing</div>
+              </li><li class="cert-item">
+                <img src="ccna1.webp" alt="CCNA 1" class="cert-thumb" />
+                <div class="cert-name">CCNA 1 — Intro to Networks</div>
+              </li><li class="cert-item">
+                <img src="voltaire.webp" alt="Voltaire 741" class="cert-thumb" />
+                <div class="cert-name">Projet Voltaire: 741 pts (E7GRARR)</div>
+              </li>
+        </ul>
+      </div>
+    </aside>
+
+    <!-- COLONNE DROITE -->
+    <main class="main">
+      <div class="header-area">
+        <img src="deloup-logo.png" alt="Logo TD" class="logo-corner" />
+        <div class="fullname">DELOUP THOMAS</div>
+        <div class="age-line">21 years old</div>
+        <div class="role-big">Master 1 MIAGE Student<br/>Apprentice at Régie Eau d'Azur</div>
+        <div class="role-italic">Industrial IT Developer · B.U.T. Networks &amp; Cybersecurity Graduate</div>
+      </div>
+
+      <!-- FORMATIONS -->
+      <section>
+        <div class="sec-head">
+          <span class="sec-pill"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg></span>
+          <span class="sec-bar"></span>
+          <span class="sec-title">EDUCATION</span>
+        </div>
+        <div class="entry">
+              <div class="entry-head">
+                <span class="entry-date">2026 – 2028</span>
+                <span class="entry-sep">|</span>
+                <span class="entry-title">Master 1 MIAGE — Sophia Antipolis</span>
+              </div>
+              <ul class="bullets">
+                <li>Software engineering (<strong>Angular</strong>, <strong>Java</strong>, <strong>Spring Boot</strong>, <strong>DBMS</strong>) &amp; <strong>IS Mgmt</strong>.</li><li>Work-study <strong>apprenticeship</strong> at <strong>Régie Eau d'Azur</strong>.</li>
+              </ul>
+            </div><div class="entry">
+              <div class="entry-head">
+                <span class="entry-date">2023 – 2026</span>
+                <span class="entry-sep">|</span>
+                <span class="entry-title">IUT Nice Sophia (06560)</span>
+              </div>
+              <ul class="bullets">
+                <li><strong>B.U.T. Networks &amp; Telecommunications</strong> (<strong>Cybersecurity</strong> track).</li><li><strong>Valedictorian</strong> Yr 2 (S3 &amp; S4) · <strong>DUT</strong> (2025) &amp; <strong>B.U.T.3</strong> (2026).</li>
+              </ul>
+            </div><div class="entry">
+              <div class="entry-head">
+                <span class="entry-date">2020 – 2023</span>
+                <span class="entry-sep">|</span>
+                <span class="entry-title">Lycée Auguste Renoir (06800)</span>
+              </div>
+              <ul class="bullets">
+                <li><strong>General Baccalaureate</strong> — <strong>Computer Science (20/20)</strong> &amp; <strong>Mathematics</strong>.</li>
+              </ul>
+            </div>
+      </section>
+
+      <!-- EXPÉRIENCES -->
+      <section>
+        <div class="sec-head">
+          <span class="sec-pill"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="14" x="2" y="7" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg></span>
+          <span class="sec-bar"></span>
+          <span class="sec-title">EXPERIENCE</span>
+        </div>
+
+        <div class="entry">
+          <div class="entry-head">
+            <span class="entry-date">2025 – Present</span>
+            <span class="entry-sep">|</span>
+            <span class="entry-title">Internship &amp; Apprenticeship at Régie Eau d'Azur</span>
+          </div>
+          <ul class="bullets">
+            <li>Industrial IT development &amp; <strong>LoRaWAN</strong> IoT network.</li><li><strong>Linux</strong> system administration &amp; <strong>Bash</strong> scripting.</li><li>Teamwork (continued from <strong>B.U.T.3</strong> into <strong>M1 MIAGE</strong>).</li>
+          </ul>
+        </div>
+
+        <div class="entry">
+              <div class="entry-head">
+                <span class="entry-date">2026</span>
+                <span class="entry-sep">|</span>
+                <span class="entry-title">Full-Stack Web Platform (MakerShare)</span>
+              </div>
+              <ul class="bullets">
+                <li>Built with <strong>Angular 22</strong>, <strong>Node.js / Express</strong> and <strong>MongoDB</strong>.</li><li><strong>790 automated tests</strong>, <strong>Docker</strong> and <strong>SHA-256</strong> secret links.</li>
+              </ul>
+            </div><div class="entry">
+              <div class="entry-head">
+                <span class="entry-date">2026</span>
+                <span class="entry-sep">|</span>
+                <span class="entry-title">Forensic Investigation &amp; Incident Response</span>
+              </div>
+              <ul class="bullets">
+                <li><strong>Forensic</strong> log analysis (<strong>VPN</strong>, <strong>Active Directory</strong>, <strong>ESXi</strong>, Firewall).</li><li><strong>MITRE ATT&amp;CK</strong> mapping, <strong>ANSSI</strong>, <strong>BCP/DRP</strong> &amp; <strong>EBIOS RM</strong>.</li>
+              </ul>
+            </div><div class="entry">
+              <div class="entry-head">
+                <span class="entry-date">2024 – 2025</span>
+                <span class="entry-sep">|</span>
+                <span class="entry-title">Connected Android Application Development</span>
+              </div>
+              <ul class="bullets">
+                <li>End-to-end <strong>Java</strong> development (<strong>Android Studio</strong>).</li><li>Custom <strong>Web API (PHP)</strong> and <strong>SQLite</strong> database.</li>
+              </ul>
+            </div>
+      </section>
+
+      <!-- COMPÉTENCES -->
+      <section>
+        <div class="sec-head">
+          <span class="sec-pill"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/></svg></span>
+          <span class="sec-bar"></span>
+          <span class="sec-title">SKILLS</span>
+        </div>
+        <ul class="skills-ul">
+          <li>Languages: <strong>Java</strong>, <strong>TypeScript</strong>, <strong>Python</strong>, <strong>PHP</strong>, <strong>SQL</strong>, <strong>C</strong> &amp; <strong>Bash</strong>.</li><li>Web &amp; Mobile: <strong>Angular</strong>, <strong>React</strong>, <strong>Spring Boot</strong>, <strong>Node.js</strong>, <strong>Android Studio</strong>.</li><li>Networking: <strong>Cisco (CCNA 1-3)</strong>, <strong>VLAN</strong>, <strong>OSPF / BGP / MPLS</strong>, <strong>VPN IPSec</strong>, <strong>LoRaWAN</strong>.</li><li>Cybersecurity: <strong>Stormshield CSNA</strong>, <strong>Pentest</strong>, <strong>Forensics</strong>, <strong>MITRE ATT&amp;CK</strong>.</li><li>Systems &amp; Cloud: <strong>Linux</strong>, <strong>Windows AD</strong>, <strong>Docker</strong>, <strong>Terraform</strong>, <strong>Ansible</strong>.</li>
+        </ul>
+      </section>
+
+      <!-- SOFT-SKILLS + QR CODE -->
+      <section>
+        <div class="sec-head">
+          <span class="sec-pill"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m9 12 2 2 4-4"/></svg></span>
+          <span class="sec-bar"></span>
+          <span class="sec-title">SOFT SKILLS</span>
+        </div>
+        <div class="soft-row">
+          <ul class="bullets" style="font-size: 12.2px; line-height: 1.5; margin-bottom: 4px;">
+            <li>Curiosity</li><li>Teamwork</li><li>Continuous &amp; autonomous learning</li><li>Analytical mindset</li>
+          </ul>
+          <div class="qr-wrap">
+            <span class="qr-label mono">deloup.vercel.app</span>
+            <div class="qr-frame"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 27 27" shape-rendering="crispEdges"><path fill="#FFFFFF" d="M0 0h27v27H0z"/><path stroke="#020817" d="M1 1.5h7m3 0h2m2 0h1m1 0h1m1 0h7M1 2.5h1m5 0h1m2 0h5m1 0h2m1 0h1m5 0h1M1 3.5h1m1 0h3m1 0h1m1 0h1m1 0h3m2 0h2m1 0h1m1 0h3m1 0h1M1 4.5h1m1 0h3m1 0h1m1 0h8m2 0h1m1 0h3m1 0h1M1 5.5h1m1 0h3m1 0h1m1 0h1m7 0h1m1 0h1m1 0h3m1 0h1M1 6.5h1m5 0h1m1 0h2m3 0h1m1 0h1m2 0h1m5 0h1M1 7.5h7m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h7M9 8.5h1m2 0h1m2 0h1m1 0h1M1 9.5h1m1 0h5m2 0h2m1 0h5m1 0h5M2 10.5h5m3 0h1m1 0h1m4 0h1m2 0h1m3 0h1M2 11.5h1m1 0h2m1 0h2m2 0h1m3 0h2m1 0h2m2 0h1m1 0h2M1 12.5h1m4 0h1m2 0h5m1 0h1m1 0h4m4 0h1M1 13.5h1m4 0h2m1 0h7m2 0h2m1 0h1m1 0h3M1 14.5h2m1 0h2m2 0h1m2 0h1m2 0h1m5 0h1m1 0h1m1 0h1M1 15.5h1m2 0h1m2 0h2m3 0h2m1 0h2m1 0h1m1 0h3m1 0h2M1 16.5h1m1 0h2m3 0h1m1 0h3m3 0h1m2 0h3m3 0h1M1 17.5h1m1 0h1m1 0h3m1 0h2m1 0h3m1 0h6m1 0h1M9 18.5h3m1 0h2m2 0h1m3 0h2M1 19.5h7m2 0h1m2 0h3m1 0h1m1 0h1m1 0h1m1 0h3M1 20.5h1m5 0h1m1 0h1m1 0h1m1 0h1m3 0h1m3 0h2m1 0h2M1 21.5h1m1 0h3m1 0h1m1 0h3m2 0h8m1 0h1M1 22.5h1m1 0h3m1 0h1m1 0h2m1 0h1m5 0h2m1 0h5M1 23.5h1m1 0h3m1 0h1m1 0h3m1 0h1m8 0h2m1 0h1M1 24.5h1m5 0h1m5 0h1m1 0h1m1 0h2m1 0h3m2 0h1M1 25.5h7m1 0h2m3 0h2m2 0h1m1 0h6"/></svg>
+</div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+</body>
+</html>

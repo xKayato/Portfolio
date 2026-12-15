@@ -3,81 +3,84 @@
 @tailwind utilities;
 
 @layer base {
+  /* Mode Jour (Light) — Charte graphique Thomas Deloup */
   :root {
-    --background: 0 0% 100%;
-    --foreground: 222.2 84% 4.9%;
+    --background: 210 40% 98%;        /* bg: #F8FAFC */
+    --foreground: 222.2 84% 4.9%;     /* ink: #020817 */
 
-    --card: 0 0% 100%;
+    --surface: 0 0% 100%;             /* surface: #FFFFFF */
+    --surface-2: 210 40% 96.1%;       /* surface-2: #F1F5F9 */
+
+    --card: 0 0% 100%;                /* #FFFFFF */
     --card-foreground: 222.2 84% 4.9%;
 
     --popover: 0 0% 100%;
     --popover-foreground: 222.2 84% 4.9%;
 
-    --primary: 220 80% 40%; /* Bleu technique */
-    --primary-foreground: 210 40% 98%;
+    --primary: 220.5 80.4% 40%;       /* primary jour: #1449B8 */
+    --primary-foreground: 210 40% 98%;/* on-primary: #F8FAFC */
+    --primary-weak: 214.3 100% 93.1%; /* primary-weak: #DCEBFF */
 
-    --secondary: 210 40% 96.1%;
-    --secondary-foreground: 222.2 47.4% 11.2%;
+    --secondary: 210 40% 96.1%;       /* #F1F5F9 */
+    --secondary-foreground: 222.2 84% 4.9%;
 
-    --muted: 210 40% 96.1%;
-    --muted-foreground: 215.4 16.3% 46.9%;
+    --muted: 210 40% 96.1%;           /* #F1F5F9 */
+    --muted-foreground: 215.3 19.3% 34.5%; /* ink-muted: #475569 */
 
     --accent: 210 40% 96.1%;
-    --accent-foreground: 222.2 47.4% 11.2%;
+    --accent-foreground: 222.2 84% 4.9%;
 
-    --destructive: 0 84.2% 60.2%;
+    --destructive: 0 72.2% 50.6%;     /* danger: #DC2626 */
     --destructive-foreground: 210 40% 98%;
 
-    --border: 214.3 31.8% 91.4%;
+    --success: 142.4 71.8% 29.2%;     /* success: #15803D */
+
+    --border: 214.3 31.8% 91.4%;      /* line: #E2E8F0 */
     --input: 214.3 31.8% 91.4%;
-    --ring: 222.2 84% 4.9%;
+    --ring: 220.5 80.4% 40%;          /* focus-ring: primary */
 
-    --radius: 0.5rem; /* Rétabli à 0.5rem */
-
-    /* Footer Light Mode */
-    --footer-default: 210 40% 96.1%; /* secondary light */
-    --footer-dark: 214.3 31.8% 91.4%; /* border light */
-    --footer-foreground: 222.2 47.4% 11.2%; /* primary dark */
-    --footer-accent: 220 80% 40%; /* primary blue */
+    --star-color: #94a3b8;
+    --radius: 8px;
   }
 
+  /* Mode Nuit (Principal / Défaut) — Charte graphique Thomas Deloup */
   .dark {
-    /* Couleurs inspirées du site de référence (bleu nuit/violet) */
-    --background: 240 10% 3.9%; /* Presque noir, très légèrement bleu */
-    --foreground: 210 40% 98%; /* Texte blanc */
+    --background: 240 10% 3.9%;       /* bg: #09090B */
+    --foreground: 210 40% 98%;        /* ink: #F8FAFC */
 
-    --card: 240 10% 6%; /* Cartes légèrement plus claires */
+    --surface: 240 9.7% 12.2%;        /* surface: #1C1C22 */
+    --surface-2: 240 9.3% 16.9%;      /* surface-2: #27272F */
+
+    --card: 240 9.7% 12.2%;           /* #1C1C22 */
     --card-foreground: 210 40% 98%;
 
-    --popover: 240 10% 6%;
+    --popover: 240 9.7% 12.2%;
     --popover-foreground: 210 40% 98%;
 
-    --primary: 200 100% 70%; /* Bleu vif pour l'accent */
-    --primary-foreground: 240 10% 3.9%;
+    --primary: 200 100% 70%;          /* primary nuit: #66CCFF */
+    --primary-foreground: 240 10% 3.9%;/* on-primary: #09090B */
+    --primary-weak: 201.2 70.8% 18.8%;/* primary-weak: #0E3A52 */
 
-    --secondary: 240 10% 12%;
+    --secondary: 240 9.3% 16.9%;      /* #27272F */
     --secondary-foreground: 210 40% 98%;
 
-    --muted: 240 10% 12%;
-    --muted-foreground: 215 20.2% 65.1%;
+    --muted: 240 9.3% 16.9%;          /* #27272F */
+    --muted-foreground: 215 20.2% 65.1%; /* ink-muted: #94A3B8 */
 
-    --accent: 240 10% 12%;
+    --accent: 240 9.3% 16.9%;
     --accent-foreground: 210 40% 98%;
 
-    --destructive: 0 62.8% 30.6%;
-    --destructive-foreground: 210 40% 98%;
+    --destructive: 0 90.6% 70.8%;     /* danger: #F87171 */
+    --destructive-foreground: 240 10% 3.9%;
 
-    --border: 240 10% 12%;
-    --input: 240 10% 12%;
-    --ring: 200 100% 70%; /* Utiliser l'accent bleu pour le ring */
+    --success: 142.1 69.2% 58%;       /* success: #4ADE80 */
 
-    --radius: 0.5rem; /* Rétabli à 0.5rem */
+    --border: 240 8% 19.6%;           /* line: #2E2E36 */
+    --input: 240 8% 19.6%;
+    --ring: 200 100% 70%;             /* focus-ring: primary */
 
-    /* Footer Dark Mode */
-    --footer-default: 240 10% 6%; /* card dark */
-    --footer-dark: 240 10% 3.9%; /* background dark */
-    --footer-foreground: 210 40% 98%; /* foreground white */
-    --footer-accent: 200 100% 70%; /* primary blue */
+    --star-color: #ffffff;
+    --radius: 8px;
   }
 }
 
@@ -91,37 +94,52 @@
   }
 
   body {
-    /* Utiliser une police sans-serif par défaut pour la lisibilité */
-    @apply bg-background text-foreground font-sans;
+    @apply bg-background text-foreground font-sans antialiased;
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
   }
-  
-  /* Rendre le texte plus lisible pour les paragraphes en utilisant une police par défaut */
-  p, a, li, span, div {
-    font-family: sans-serif; 
+
+  /* Identité monospace sur les grands titres, sans-serif sur les sous-sections */
+  h1 {
+    @apply font-mono font-bold tracking-tight;
   }
-  
-  /* Appliquer la police 8bit uniquement aux titres si vous le souhaitez, sinon utiliser sans-serif */
-  h1, h2, h3, h4, h5, h6 {
-    /* Je retire l'application forcée de font-8bit ici pour un look plus pro/moderne */
-    @apply font-sans font-bold;
+
+  h2,
+  h3,
+  h4 {
+    @apply font-sans font-semibold tracking-tight;
+  }
+
+  /* Focus ring conforme au token focus-ring */
+  :focus-visible {
+    @apply outline-none ring-2 ring-ring ring-offset-2 ring-offset-background;
   }
 }
 
-/* Animation pour la dérive des étoiles */
-@keyframes star-drift {
-  0% {
-    transform: translate(0, 0);
-  }
-  50% {
-    transform: translate(6px, 6px); /* Augmentation du mouvement à 6px */
-  }
-  100% {
-    transform: translate(0, 0);
-  }
+/* Scrollbar discrète alignée sur la charte */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
 }
 
-/* Animation pour le curseur clignotant */
-@keyframes blink-caret {
-  from, to { border-color: transparent }
-  50% { border-color: currentColor; }
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: hsl(var(--border));
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: hsl(var(--muted-foreground) / 0.5);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }

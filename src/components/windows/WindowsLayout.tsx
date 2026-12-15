@@ -1,175 +1,325 @@
-import React, { ReactNode } from 'react';
-import { useDisplayMode } from '@/context/DisplayModeContext';
-import { Button } from '../ui/button';
-import { MonitorOff } from 'lucide-react';
-import { cn } from '@/lib/utils';
-import { WindowId, WINDOW_CONFIGS, useWindowManager } from './useWindowManager';
-import { DesktopIcon } from './DesktopIcon';
-import { Window } from './Window';
-import { WindowContentRenderer } from './WindowContentRenderer';
-import { useLocation, useNavigate } from 'react-router-dom';
-import { DeveloperSignature } from '../windows/DeveloperSignature';
-import { useTheme } from 'next-themes';
-import StarField from './StarField'; // Importation du nouveau composant
+import React, { useEffect, useState, useRef } from "react";
+import { useDisplayMode } from "@/context/DisplayModeContext";
+import { MonitorOff, Download, ExternalLink, Minimize2 } from "lucide-react";
+import { cn } from "@/lib/utils";
+import { WindowId, WINDOW_CONFIGS, useWindowManager, WindowManagerProvider } from "./useWindowManager";
+import { DesktopIcon } from "./DesktopIcon";
+import { Window } from "./Window";
+import { WindowContentRenderer } from "./WindowContentRenderer";
+import { useLocation, useNavigate } from "react-router-dom";
+import { DeveloperSignature } from "./DeveloperSignature";
+import StarField from "./StarField";
+import { Logo } from "../Logo";
+import { ThemeToggle } from "../ThemeToggle";
+import { LanguageToggle } from "../LanguageToggle";
+import { personalInfo } from "@/data/content";
+import { getCvPdfUrl } from "@/utils/cvGenerator";
+import { useLanguage } from "@/context/LanguageContext";
+import { uiStrings } from "@/data/i18n";
+import type { Project } from "@/data/content";
 
-interface WindowsLayoutProps {
-  children: ReactNode;
-}
+const DESKTOP_ICONS: WindowId[] = [
+  "index",
+  "about",
+  "miage",
+  "skills",
+  "portfolio",
+  "cv",
+  "terminal",
+  "passions",
+  "github",
+  "linkedin",
+  "email",
+];
 
-// Définition des icônes de bureau (statiques + sociales)
-const staticDesktopIcons: WindowId[] = ['index', 'about', 'skills', 'portfolio', 'passions', 'github', 'linkedin', 'email'];
+const START_APPS: WindowId[] = ["index", "about", "miage", "skills", "portfolio", "cv", "terminal", "passions"];
 
-export const WindowsLayout = ({ children }: WindowsLayoutProps) => {
+const TaskbarClock = () => {
+  const [now, setNow] = useState(() => new Date());
+
+  useEffect(() => {
+    const timer = setInterval(() => setNow(new Date()), 15_000);
+    return () => clearInterval(timer);
+  }, []);
+
+  const time = now.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
+  const date = now.toLocaleDateString("fr-FR", { day: "2-digit", month: "2-digit" });
+
+  return (
+    <div
+      className="px-2.5 h-8 rounded-sm border border-border bg-surface-2 flex items-center gap-2 font-mono text-xs text-foreground shrink-0 select-none"
+      title={now.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric" })}
+    >
+      <span>{time}</span>
+      <span className="hidden md:inline text-muted-foreground">{date}</span>
+    </div>
+  );
+};
+
+export const WindowsLayout = () => {
   const { setMode } = useDisplayMode();
-  const { windows, openWindow, minimizeWindow } = useWindowManager();
+  const { lang } = useLanguage();
+  const dt = uiStrings[lang].desktop;
+  const { windows, openWindow, minimizeWindow, minimizeAllWindows } = useWindowManager();
   const navigate = useNavigate();
   const location = useLocation();
-  const { resolvedTheme } = useTheme();
+  const [startMenuOpen, setStartMenuOpen] = useState(false);
+  const startMenuRef = useRef<HTMLDivElement>(null);
+  const initializedRef = useRef(false);
 
-  const isDark = resolvedTheme === 'dark';
+  // Ouvrir la fenêtre correspondant à l'URL initiale une seule fois
+  useEffect(() => {
+    if (initializedRef.current) return;
+    initializedRef.current = true;
 
-  // Gérer la navigation initiale: si l'utilisateur arrive sur /about en mode windows, ouvrir la fenêtre 'about'.
-  React.useEffect(() => {
     const pathMap: Record<string, WindowId> = {
-      '/about': 'about',
-      '/skills': 'skills',
-      '/portfolio': 'portfolio',
-      '/passions': 'passions',
-      '/': 'index',
+      "/": "index",
+      "/about": "about",
+      "/miage": "miage",
+      "/skills": "skills",
+      "/portfolio": "portfolio",
+      "/cv": "cv",
+      "/terminal": "terminal",
+      "/passions": "passions",
     };
-    
-    const currentId = pathMap[location.pathname];
-    if (currentId) {
-        openWindow(currentId);
-        // Rediriger vers la racine pour que le bureau soit propre, 
-        // mais garder la fenêtre ouverte.
-        if (location.pathname !== '/') {
-            navigate('/', { replace: true });
-        }
+
+    const initialId = pathMap[location.pathname] ?? "index";
+    openWindow(initialId);
+    if (location.pathname !== "/") {
+      navigate("/", { replace: true });
     }
   }, [location.pathname, openWindow, navigate]);
 
-
-  // Le fond d'écran (Desktop)
-  const desktopClasses = cn(
-    "h-screen w-screen overflow-hidden",
-    "bg-blue-500 dark:bg-gray-900", // bg-blue-500 pour le mode clair
-    "relative font-sans" // Assurer que la police est standard
-  );
-
-  // La barre des tâches (Taskbar)
-  const taskbarClasses = cn(
-    "fixed bottom-0 left-0 right-0 h-10 z-[1001]", // Z-index élevé pour être au-dessus des fenêtres
-    "bg-gray-200 dark:bg-gray-800 border-t border-gray-300 dark:border-gray-700",
-    "flex items-center px-2 shadow-lg"
-  );
-
-  // Les fenêtres ouvertes (pour la barre des tâches, l'ordre est l'ordre du tableau 'windows')
-  const openWindows = windows.filter(w => w.isOpen);
-  
-  // Les fenêtres à rendre, triées par zIndexOrder pour la superposition
-  const windowsToRender = [...openWindows].sort((a, b) => a.zIndexOrder - b.zIndexOrder);
-
-  // Ajout d'un effet pour désactiver le défilement du body/html
-  React.useEffect(() => {
-    document.body.style.overflow = 'hidden';
+  // Désactiver le scroll global en mode bureau Windows
+  useEffect(() => {
+    document.body.style.overflow = "hidden";
     return () => {
-      document.body.style.overflow = '';
+      document.body.style.overflow = "";
     };
   }, []);
 
+  // Fermer le menu Démarrer en cliquant ailleurs ou via Échap
+  useEffect(() => {
+    if (!startMenuOpen) return;
+    const handlePointerDown = (e: PointerEvent) => {
+      if (startMenuRef.current && !startMenuRef.current.contains(e.target as Node)) {
+        setStartMenuOpen(false);
+      }
+    };
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setStartMenuOpen(false);
+    };
+    window.addEventListener("pointerdown", handlePointerDown);
+    window.addEventListener("keydown", handleKeyDown);
+    return () => {
+      window.removeEventListener("pointerdown", handlePointerDown);
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [startMenuOpen]);
+
+  const openWindows = windows.filter((w) => w.isOpen);
 
   return (
-    <div className={desktopClasses}>
-      
-      {/* Champ d'étoiles (inclut les étoiles de fond et les étoiles filantes) */}
-      {isDark && <StarField />}
-      
-      {/* Rendu des icônes de bureau (Gauche) */}
-      {/* Utilisation de flex-col et flex-wrap pour créer des colonnes d'icônes qui s'enroulent horizontalement */}
-      <div 
-        className="absolute top-4 left-4 flex flex-col flex-wrap content-start"
-        style={{ maxHeight: 'calc(100vh - 60px)' }} // Limite la hauteur pour forcer l'enroulement horizontal
+    <div className="h-screen w-screen overflow-hidden bg-background relative font-sans">
+      {/* Semis d'étoiles SVG léger conforme à la charte (modes Nuit & Jour) */}
+      <StarField />
+
+      {/* Icônes du bureau (gauche) */}
+      <nav
+        aria-label="Applications du bureau"
+        className="absolute top-3 left-3 flex flex-col flex-wrap content-start gap-1 z-[10]"
+        style={{ maxHeight: "calc(100vh - 60px)" }}
       >
-        {staticDesktopIcons.map(id => (
+        {DESKTOP_ICONS.map((id) => (
           <DesktopIcon key={id} windowId={id} />
         ))}
-      </div>
-      
-      {/* Signature du développeur (Centre) */}
+      </nav>
+
+      {/* Signature centrale */}
       <DeveloperSignature />
 
-      {/* Rendu des fenêtres ouvertes (triées par zIndexOrder) */}
-      {windowsToRender.map(w => (
-        <React.Fragment key={w.id}>
-          {!w.isMinimized && (
-            <Window
-              id={w.id}
-              title={w.title}
-              isFocused={w.isFocused}
-              initialX={w.initialX}
-              initialY={w.initialY}
-              initialWidth={w.initialWidth}
-              initialHeight={w.initialHeight}
-              scrollPosition={w.scrollPosition}
-            >
-              <WindowContentRenderer windowState={w} />
-            </Window>
-          )}
-        </React.Fragment>
-      ))}
+      {/* Fenêtres ouvertes (non minimisées) */}
+      {openWindows.map((w) =>
+        !w.isMinimized ? (
+          <Window
+            key={w.id}
+            id={w.id}
+            title={w.title}
+            fileName={w.fileName}
+            isFocused={w.isFocused}
+            zIndexOrder={w.zIndexOrder}
+            initialX={w.initialX}
+            initialY={w.initialY}
+            initialWidth={w.initialWidth}
+            initialHeight={w.initialHeight}
+          >
+            <WindowContentRenderer windowState={w} />
+          </Window>
+        ) : null
+      )}
 
-      {/* Barre des tâches */}
-      <div className={taskbarClasses}>
-        {/* Bouton Démarrer / Quitter */}
-        <Button 
-          variant="default" 
-          size="sm" 
-          className="bg-primary hover:bg-primary/90 text-primary-foreground font-bold flex items-center gap-1 h-8"
-          onClick={() => setMode('classic')}
+      {/* Menu Démarrer */}
+      {startMenuOpen && (
+        <div
+          ref={startMenuRef}
+          className="fixed bottom-12 left-2 w-72 rounded-md border border-border bg-surface z-[10050] overflow-hidden"
         >
-          <MonitorOff className="h-4 w-4" />
-          Quitter le mode Windows
-        </Button>
+          <div className="flex items-center gap-3 px-4 py-3 bg-surface-2 border-b border-border">
+            <Logo className="h-7" />
+            <div className="min-w-0">
+              <p className="font-mono text-xs font-bold text-foreground truncate">
+                {personalInfo.name}
+              </p>
+              <p className="text-[11px] text-primary truncate">M1 MIAGE · Eau d&apos;Azur</p>
+            </div>
+          </div>
 
-        {/* Zone des applications ouvertes (utilise l'ordre du tableau 'windows' non trié) */}
-        <div className="flex-grow mx-4 flex gap-2 overflow-x-auto min-w-0">
-          {openWindows.map(w => {
+          <div className="p-2 space-y-0.5">
+            <p className="px-2 py-1 font-mono text-[10px] uppercase tracking-wider text-muted-foreground">
+              Applications
+            </p>
+            {START_APPS.map((id) => {
+              const cfg = WINDOW_CONFIGS[id];
+              const Icon = cfg.icon;
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  onClick={() => {
+                    openWindow(id);
+                    setStartMenuOpen(false);
+                  }}
+                  className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-sm text-sm text-foreground hover:bg-surface-2 hover:text-primary transition-colors text-left"
+                >
+                  <Icon className="h-4 w-4 text-primary shrink-0" strokeWidth={2} />
+                  <span className="truncate">{cfg.title}</span>
+                  <span className="ml-auto font-mono text-[10px] text-muted-foreground">
+                    {cfg.fileName}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="p-2 border-t border-border bg-surface-2/50 space-y-1">
+            <a
+              href={getCvPdfUrl(lang)}
+              target="_blank"
+              rel="noreferrer"
+              className="w-full flex items-center gap-2.5 px-2.5 py-1.5 rounded-sm text-xs text-foreground hover:bg-surface-2 hover:text-primary transition-colors"
+            >
+              <Download className="h-3.5 w-3.5 text-primary" strokeWidth={2} />
+              {dt.downloadCv}
+              <ExternalLink className="h-3 w-3 ml-auto text-muted-foreground" strokeWidth={2} />
+            </a>
+            <button
+              type="button"
+              onClick={() => {
+                setStartMenuOpen(false);
+                setMode("classic");
+              }}
+              className="w-full flex items-center gap-2.5 px-2.5 py-1.5 rounded-sm text-xs text-muted-foreground hover:bg-surface-2 hover:text-foreground transition-colors text-left"
+            >
+              <MonitorOff className="h-3.5 w-3.5" strokeWidth={2} />
+              {dt.switchClassic}
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Barre des tâches Windows */}
+      <footer className="fixed bottom-0 left-0 right-0 h-11 z-[10000] bg-surface border-t border-border flex items-center gap-2 px-2">
+        {/* Bouton Démarrer */}
+        <button
+          type="button"
+          onClick={() => setStartMenuOpen((prev) => !prev)}
+          aria-expanded={startMenuOpen}
+          className={cn(
+            "h-8 px-2.5 rounded-sm border flex items-center gap-2 font-mono text-xs font-semibold transition-colors shrink-0",
+            startMenuOpen
+              ? "bg-primary text-primary-foreground border-primary"
+              : "bg-surface-2 text-foreground border-border hover:border-primary"
+          )}
+        >
+          <Logo className="h-4" />
+          <span className="hidden sm:inline">{dt.start}</span>
+        </button>
+
+        {/* Séparateur */}
+        <div className="h-5 w-px bg-border shrink-0" />
+
+        {/* Onglets des fenêtres ouvertes */}
+        <div className="flex-grow flex items-center gap-1.5 overflow-x-auto min-w-0">
+          {openWindows.map((w) => {
             const Icon = w.icon;
+            const isActive = w.isFocused && !w.isMinimized;
             return (
-              <Button
+              <button
                 key={w.id}
-                variant={w.isFocused && !w.isMinimized ? "secondary" : "ghost"}
-                size="sm"
-                className={cn(
-                  "h-8 px-3 flex items-center gap-2 text-sm flex-shrink-0", // Ajout de flex-shrink-0
-                  w.isMinimized ? "opacity-70" : "",
-                  w.isFocused && !w.isMinimized ? "bg-secondary dark:bg-gray-700" : "hover:bg-gray-300 dark:hover:bg-gray-700"
-                )}
+                type="button"
                 onClick={() => {
-                  if (w.isFocused && !w.isMinimized) {
+                  if (isActive) {
                     minimizeWindow(w.id);
                   } else {
-                    // Si minimisé ou non focus, ouvrir/focus
-                    openWindow(w.id, w.type === 'dynamic-project' ? w.data as any : undefined); 
+                    openWindow(w.id, w.type === "dynamic-project" ? (w.data as Project) : undefined);
                   }
                 }}
+                className={cn(
+                  "relative h-8 px-3 rounded-sm border flex items-center gap-2 text-xs font-mono shrink-0 max-w-[200px] transition-colors",
+                  isActive
+                    ? "bg-primary-weak/70 border-primary/60 text-foreground"
+                    : "bg-surface-2/60 border-border text-muted-foreground hover:text-foreground hover:border-border",
+                  w.isMinimized && "opacity-65"
+                )}
               >
-                <Icon className="h-4 w-4" />
-                <span className="hidden sm:inline">{w.title}</span>
-              </Button>
+                <Icon className="h-3.5 w-3.5 text-primary shrink-0" strokeWidth={2} />
+                <span className="truncate">{w.title}</span>
+                {isActive && (
+                  <span className="absolute bottom-0 left-2 right-2 h-0.5 bg-primary rounded-full" />
+                )}
+              </button>
             );
           })}
         </div>
 
-        {/* Horloge / Notifications */}
-        <div className="text-sm text-foreground/80 bg-gray-300 dark:bg-gray-700 p-1 rounded h-8 flex items-center">
-          {new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+        {/* Zone système (droite) */}
+        <div className="flex items-center gap-1.5 shrink-0">
+          {openWindows.some((w) => !w.isMinimized) && (
+            <button
+              type="button"
+              onClick={minimizeAllWindows}
+              title="Afficher le bureau"
+              aria-label="Afficher le bureau"
+              className="h-8 w-8 rounded-sm border border-border bg-surface-2 text-muted-foreground hover:text-primary hover:border-primary inline-flex items-center justify-center transition-colors"
+            >
+              <Minimize2 className="h-3.5 w-3.5" strokeWidth={2} />
+            </button>
+          )}
+
+          <LanguageToggle />
+          <ThemeToggle compact />
+
+          <button
+            type="button"
+            onClick={() => setMode("classic")}
+            title={dt.switchClassic}
+            className="h-8 px-2.5 rounded-sm border border-border bg-surface-2 text-xs font-mono text-foreground hover:border-primary hover:text-primary inline-flex items-center gap-1.5 transition-colors"
+          >
+            <MonitorOff className="h-3.5 w-3.5" strokeWidth={2} />
+            <span className="hidden lg:inline">{dt.classicMode}</span>
+          </button>
+
+          <TaskbarClock />
         </div>
-      </div>
-      
-      {/* Children (Routes) are rendered but hidden, they are only used by WindowContentRenderer */}
-      <div className="hidden">{children}</div>
+      </footer>
     </div>
   );
 };
+
+export const WindowsDesktopShell = () => (
+  <WindowManagerProvider>
+    <WindowsLayout />
+  </WindowManagerProvider>
+);
+
+export default WindowsDesktopShell;

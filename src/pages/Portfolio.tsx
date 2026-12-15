@@ -1,147 +1,141 @@
 import { useState, useMemo } from "react";
-import { projects } from "@/data/content";
+import type { Project } from "@/data/content";
+import { getLocalizedContent, uiStrings } from "@/data/i18n";
+import { useLanguage } from "@/context/LanguageContext";
 import { ProjectCard } from "@/components/ProjectCard";
 import { ProjectModal } from "@/components/ProjectModal";
 import { Input } from "@/components/ui/input";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuCheckboxItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import { ChevronDown } from "lucide-react";
-import { TechButton } from "@/components/TechButton";
-import { useIsWindowsMode } from "@/hooks/use-windows-mode";
+import { Search } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useWindowsActions } from "@/hooks/use-windows-actions";
 
-type Project = typeof projects[0];
+const FILTER_CATEGORIES = [
+  "ALL",
+  "MIAGE M1",
+  "BUT3",
+  "Développement",
+  "Cybersécurité",
+  "Réseaux",
+  "Cloud & Systèmes",
+];
 
 const Portfolio = () => {
   const [searchQuery, setSearchQuery] = useState("");
-  const [selectedTags, setSelectedTags] = useState<string[]>([]);
+  const [selectedCategory, setSelectedCategory] = useState<string>("ALL");
   const [selectedProject, setSelectedProject] = useState<Project | null>(null);
-  
+
   const { isWindowsMode, openWindow } = useWindowsActions();
-
-  const mainCategories = useMemo(() => ["Informatique", "Réseaux", "Cybersécurité", "Télécommunication", "Communication"], []);
-
-  const groupedTags = useMemo(() => {
-    const groups: Record<string, Set<string>> = {};
-    mainCategories.forEach(cat => {
-      groups[cat] = new Set();
-    });
-
-    projects.forEach(project => {
-      const allProjectTags = Object.values(project.tags).flat();
-      const projectMainCategories = project.tags.categories.filter(cat => mainCategories.includes(cat));
-
-      projectMainCategories.forEach(mainCat => {
-        allProjectTags.forEach(tag => {
-          if (!mainCategories.includes(tag)) {
-            groups[mainCat].add(tag);
-          }
-        });
-      });
-    });
-
-    Object.keys(groups).forEach(key => {
-      if (groups[key].size === 0) {
-        delete groups[key];
-      }
-    });
-
-    return groups;
-  }, [projects, mainCategories]);
-
-  const handleTagClick = (tag: string) => {
-    setSelectedTags(prev =>
-      prev.includes(tag) ? prev.filter(t => t !== tag) : [...prev, tag]
-    );
-  };
+  const { lang } = useLanguage();
+  const data = getLocalizedContent(lang);
+  const t = uiStrings[lang].portfolio;
 
   const handleOpenProject = (project: Project) => {
     if (isWindowsMode) {
-      // Ouvrir comme une fenêtre Windows
       openWindow(project.title, project);
     } else {
-      // Ouvrir comme une modale classique
       setSelectedProject(project);
     }
   };
 
   const filteredProjects = useMemo(() => {
-    return projects
-      .filter(p =>
-        selectedTags.length === 0 || Object.values(p.tags).flat().some(t => selectedTags.includes(t))
-      )
-      .filter(p =>
-        p.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        p.description.toLowerCase().includes(searchQuery.toLowerCase())
+    const q = searchQuery.trim().toLowerCase();
+    return data.projects.filter((project) => {
+      const matchesCategory =
+        selectedCategory === "ALL" ||
+        project.tags.categories.includes(selectedCategory);
+      if (!matchesCategory) return false;
+
+      if (!q) return true;
+      const allTags = [
+        ...project.tags.categories,
+        ...project.tags.notions,
+        ...project.tags.logiciels,
+      ]
+        .join(" ")
+        .toLowerCase();
+
+      return (
+        project.title.toLowerCase().includes(q) ||
+        project.description.toLowerCase().includes(q) ||
+        project.context.toLowerCase().includes(q) ||
+        allTags.includes(q)
       );
-  }, [searchQuery, selectedTags]);
+    });
+  }, [searchQuery, selectedCategory, data.projects]);
 
   return (
     <>
-      <div className={cn(
-        "py-12 md:py-20",
-        isWindowsMode ? "p-4 md:p-6" : "container"
-      )}>
-        <h1 className="text-3xl font-bold mb-2">Mes Projets</h1>
-        <p className="text-muted-foreground mb-8 text-justify">Bienvenue sur mon portfolio, un espace où vous pourrez découvrir mes compétences et réalisations dans multiple catégories tel qu'Informatique, Réseaux, Cybersécurité et plus encore. Explorez chaque section pour en apprendre davantage sur mes projets et mon expertise dans ces domaines.</p>
-        
-        <div className="flex flex-col md:flex-row gap-4 mb-8">
-          <Input 
-            placeholder="Rechercher un projet..."
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            className="max-w-sm"
-          />
-        </div>
+      <div className={cn(isWindowsMode ? "p-6 md:p-8" : "container py-12 md:py-16")}>
+        <div className="max-w-6xl mx-auto space-y-8">
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
+            <div className="space-y-2">
+              <p className="font-mono text-xs uppercase tracking-wider text-primary">
+                {filteredProjects.length} / {data.projects.length}{" "}
+                {lang === "en" ? "PROJECTS" : "PROJETS"}
+              </p>
+              <h1 className="text-3xl md:text-4xl font-mono font-bold text-foreground">
+                {t.title}
+              </h1>
+              <p className="text-sm md:text-base text-muted-foreground max-w-2xl">
+                {t.subtitle}
+              </p>
+            </div>
 
-        <div className="flex flex-wrap gap-2 mb-8">
-          <TechButton 
-            variant={selectedTags.length === 0 ? "default" : "outline"}
-            onClick={() => setSelectedTags([])}
-          >
-            Tous
-          </TechButton>
-          {Object.entries(groupedTags).map(([category, tags]) => (
-            <DropdownMenu key={category}>
-              <DropdownMenuTrigger asChild>
-                <TechButton variant="outline" className="flex items-center">
-                  {category}
-                  <ChevronDown className="ml-2 h-4 w-4" />
-                </TechButton>
-              </DropdownMenuTrigger>
-              {/* Ajout d'un z-index très élevé pour s'assurer qu'il est au-dessus de la fenêtre (z-index max 1000) */}
-              <DropdownMenuContent align="start" className="z-[1002]">
-                {Array.from(tags).sort().map(tag => (
-                  <DropdownMenuCheckboxItem
-                    key={tag}
-                    checked={selectedTags.includes(tag)}
-                    onCheckedChange={() => handleTagClick(tag)}
-                  >
-                    {tag}
-                  </DropdownMenuCheckboxItem>
-                ))}
-              </DropdownMenuContent>
-            </DropdownMenu>
-          ))}
-        </div>
+            <div className="relative w-full md:w-72">
+              <Search
+                className="h-4 w-4 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                strokeWidth={2}
+              />
+              <Input
+                placeholder={t.searchPlaceholder}
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="pl-9 h-9 bg-surface border-border rounded-sm text-sm"
+              />
+            </div>
+          </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {filteredProjects.map((project) => (
-            <ProjectCard key={project.title} project={project} onOpenModal={handleOpenProject} />
-          ))}
+          <div className="flex flex-wrap gap-2">
+            {FILTER_CATEGORIES.map((category) => {
+              const active = selectedCategory === category;
+              return (
+                <button
+                  key={category}
+                  type="button"
+                  onClick={() => setSelectedCategory(category)}
+                  className={cn(
+                    "px-3 py-1.5 rounded-sm font-mono text-xs border transition-colors",
+                    active
+                      ? "bg-primary text-primary-foreground border-primary font-semibold"
+                      : "bg-surface text-muted-foreground border-border hover:border-primary hover:text-foreground"
+                  )}
+                >
+                  {category === "ALL" ? t.all : category}
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+            {filteredProjects.map((project) => (
+              <ProjectCard
+                key={project.title}
+                project={project}
+                onOpenModal={handleOpenProject}
+              />
+            ))}
+          </div>
+
+          {filteredProjects.length === 0 && (
+            <p className="text-center font-mono text-sm text-muted-foreground py-10 border border-border rounded-md bg-surface">
+              {t.empty}
+            </p>
+          )}
         </div>
-        {filteredProjects.length === 0 && (
-          <p className="text-center text-muted-foreground mt-8">Aucun projet ne correspond à votre recherche.</p>
-        )}
       </div>
-      {/* La modale classique est conservée pour le mode classique */}
+
       {!isWindowsMode && (
-        <ProjectModal 
+        <ProjectModal
           isOpen={!!selectedProject}
           onOpenChange={(isOpen) => !isOpen && setSelectedProject(null)}
           project={selectedProject}

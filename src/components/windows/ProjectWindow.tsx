@@ -1,103 +1,116 @@
-import React from 'react';
-import {
-  Carousel,
-  CarouselContent,
-  CarouselItem,
-  CarouselNext,
-  CarouselPrevious,
-} from "@/components/ui/carousel";
+import { ArrowUpRight, CheckCircle2, FileText, Play } from "lucide-react";
 import { ImageZoom } from "../ImageZoom";
-import { ArrowUpRight } from "lucide-react";
 import { TechButton } from "../TechButton";
-import { ProjectData } from './useWindowManager';
+import type { Project } from "@/data/content";
 
 interface ProjectWindowProps {
-  project: ProjectData;
+  project: Project;
 }
 
-const TagSection = ({ title, tags }: { title: string; tags: string[] }) => (
-  <div className="mb-6">
-    <h3 className="text-xl font-bold mb-2 text-foreground">{title}</h3>
-    <ul className="space-y-1">
-      {tags.map((tag) => (
-        <li key={tag} className="text-muted-foreground text-base">
-          {tag}
-        </li>
-      ))}
-    </ul>
-  </div>
-);
+const TagBlock = ({ title, tags }: { title: string; tags: string[] }) => {
+  if (tags.length === 0) return null;
+  return (
+    <div className="mb-5 last:mb-0">
+      <h3 className="font-mono text-xs uppercase tracking-wider text-primary mb-2">
+        {title}
+      </h3>
+      <div className="flex flex-wrap gap-1.5">
+        {tags.map((tag) => (
+          <span
+            key={tag}
+            className="font-mono text-xs px-2 py-0.5 rounded-sm bg-surface text-foreground border border-border"
+          >
+            {tag}
+          </span>
+        ))}
+      </div>
+    </div>
+  );
+};
 
 export const ProjectWindow = ({ project }: ProjectWindowProps) => {
-  const { title, detailedDescription, images, link, tags, deliverables } = project;
-
-  // Fonction pour arrêter la propagation des événements de clic
-  const handleNavigationClick = (e: React.MouseEvent) => {
-    e.stopPropagation();
-  };
+  const { title, year, context, detailedDescription, highlights, images, link, demoVideoUrl, tags, deliverables } = project;
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-5 h-full">
-      
-      {/* Left Column: Content (4/5 width) */}
-      <div className="lg:col-span-4 p-4 md:p-6 lg:pr-8 overflow-y-auto">
-        <h1 className="text-3xl font-extrabold text-foreground mb-4">{title}</h1>
+    <div className="grid grid-cols-1 lg:grid-cols-4 min-h-full">
+      <div className="lg:col-span-3 p-5 md:p-6 space-y-6">
+        <div>
+          <p className="font-mono text-xs uppercase tracking-wider text-primary mb-1.5">
+            {context} · {year}
+          </p>
+          <h1 className="font-mono text-2xl md:text-3xl font-bold text-foreground">
+            {title}
+          </h1>
+        </div>
 
-        {/* Carousel */}
         {images.length > 0 && (
-          <Carousel className="w-full max-w-5xl mx-auto mb-6">
-            <CarouselContent>
-              {images.map((image, index) => (
-                <CarouselItem key={index}>
-                  <div className="p-1">
-                    <ImageZoom 
-                      src={image} 
-                      alt={`${title} - image ${index + 1}`} 
-                      className="w-full aspect-video object-cover rounded-lg max-h-[300px]" 
-                    />
-                  </div>
-                </CarouselItem>
-              ))}
-            </CarouselContent>
-            {/* Ajout de onClick pour stopper la propagation */}
-            <CarouselPrevious className="left-4" onClick={handleNavigationClick} />
-            <CarouselNext className="right-4" onClick={handleNavigationClick} />
-          </Carousel>
+          <div className={images.length > 1 ? "grid grid-cols-1 md:grid-cols-2 gap-4" : "space-y-4"}>
+            {images.map((image, idx) => (
+              <ImageZoom
+                key={image}
+                src={image}
+                alt={`${title} - aperçu ${idx + 1}`}
+                className="aspect-video max-h-[320px]"
+              />
+            ))}
+          </div>
         )}
 
-        {/* Description */}
-        <div className="mt-4 text-base text-muted-foreground whitespace-pre-line text-justify">
+        <p className="text-sm md:text-base text-muted-foreground leading-relaxed whitespace-pre-line">
           {detailedDescription}
-        </div>
+        </p>
 
-        {/* Action Buttons */}
-        <div className="mt-8 flex flex-wrap gap-4">
-          {link && link !== "#" && (
-            <a href={link} target="_blank" rel="noreferrer">
-              <TechButton>
-                Voir le projet <ArrowUpRight className="ml-2 h-4 w-4" />
-              </TechButton>
-            </a>
-          )}
-          
-          {deliverables && (
-            <a href={deliverables.url} target="_blank" rel="noreferrer">
-                <TechButton variant="outline">
-                    {deliverables.label}
+        {highlights && highlights.length > 0 && (
+          <div className="rounded-md border border-border bg-surface p-4">
+            <h2 className="font-mono text-xs uppercase tracking-wider text-primary mb-3">
+              Points clés
+            </h2>
+            <ul className="space-y-2">
+              {highlights.map((item) => (
+                <li key={item} className="flex items-start gap-2.5 text-sm text-foreground">
+                  <CheckCircle2 className="h-4 w-4 text-success shrink-0 mt-0.5" strokeWidth={2} />
+                  <span>{item}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+
+        {(link && link !== "#") || demoVideoUrl || deliverables ? (
+          <div className="flex flex-wrap gap-3 pt-2">
+            {link && link !== "#" && (
+              <a href={link} target="_blank" rel="noreferrer">
+                <TechButton>
+                  Voir sur GitHub
+                  <ArrowUpRight className="ml-2 h-4 w-4" strokeWidth={2} />
                 </TechButton>
-            </a>
-          )}
-        </div>
+              </a>
+            )}
+            {demoVideoUrl && (
+              <a href={demoVideoUrl} target="_blank" rel="noreferrer">
+                <TechButton variant="outline">
+                  <Play className="mr-2 h-4 w-4 text-primary" strokeWidth={2} />
+                  Voir la démo vidéo (YouTube)
+                </TechButton>
+              </a>
+            )}
+            {deliverables && deliverables.url !== "#" && (
+              <a href={deliverables.url} target="_blank" rel="noreferrer">
+                <TechButton variant="outline">
+                  <FileText className="mr-2 h-4 w-4 text-primary" strokeWidth={2} />
+                  {deliverables.label}
+                </TechButton>
+              </a>
+            )}
+          </div>
+        ) : null}
       </div>
 
-      {/* Right Column: Tags (1/5 width, Centered vertically) */}
-      <div className="lg:col-span-1 bg-secondary p-4 md:p-6 border-l border-border flex flex-col">
-        <div className="flex-grow">
-            <TagSection title="Catégories" tags={tags.categories} />
-            <TagSection title="Notions" tags={tags.notions} />
-            <TagSection title="Logiciels" tags={tags.logiciels} />
-        </div>
-      </div>
+      <aside className="lg:col-span-1 bg-surface-2 p-5 border-t lg:border-t-0 lg:border-l border-border">
+        <TagBlock title="Catégories" tags={tags.categories} />
+        <TagBlock title="Notions" tags={tags.notions} />
+        <TagBlock title="Outils & Stack" tags={tags.logiciels} />
+      </aside>
     </div>
   );
 };

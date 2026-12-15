@@ -1,48 +1,82 @@
-import React, { useState, useEffect } from 'react';
-import { personalInfo } from '@/data/content';
-import { cn } from '@/lib/utils';
-import { TypingEffect } from '../TypingEffect';
+import { useState, useCallback } from "react";
+import { TypingEffect } from "../TypingEffect";
+import { Logo } from "../Logo";
+import { useWindowManager } from "./useWindowManager";
+import { useLanguage } from "@/context/LanguageContext";
+import { getLocalizedContent, uiStrings } from "@/data/i18n";
+import { ArrowRight, Briefcase, GraduationCap, Terminal, FileText } from "lucide-react";
 
 export const DeveloperSignature = () => {
-  const [stage, setStage] = useState<'name' | 'title'>('name');
-  const fullName = personalInfo.name;
-  const titleText = personalInfo.title;
+  const [showSubtitle, setShowSubtitle] = useState(false);
+  const { openWindow } = useWindowManager();
+  const { lang } = useLanguage();
+  const data = getLocalizedContent(lang);
+  const dt = uiStrings[lang].desktop;
 
-  // Déclencher la deuxième étape après la fin de la première
-  const handleNameFinish = () => {
-    // Délai avant de commencer la deuxième ligne
-    setTimeout(() => {
-      setStage('title');
-    }, 500); 
-  };
+  const handleNameFinish = useCallback(() => {
+    setShowSubtitle(true);
+  }, []);
 
   return (
-    <div 
-      className={cn(
-        "absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2", // Centrage
-        "text-center",
-        "text-white/70 dark:text-white/70", 
-        "pointer-events-none select-none z-0"
-      )}
-    >
-      <h1 className="text-4xl md:text-6xl font-bold tracking-tight mb-2">
-        <TypingEffect 
-          text={fullName} 
-          speed={150} 
-          className="text-shadow-lg"
-          onFinish={handleNameFinish} // Nouveau prop pour gérer la fin de la frappe
-        />
-      </h1>
-      
-      {stage === 'title' && (
-        <h2 className="mt-3 text-xl font-medium text-primary sm:text-2xl">
-          <TypingEffect 
-            text={titleText} 
-            speed={100} 
-            className="text-shadow-lg"
-          />
-        </h2>
-      )}
+    <div className="absolute inset-0 flex flex-col items-center justify-center text-center px-6 pb-12 pointer-events-none select-none z-0">
+      <div className="max-w-2xl flex flex-col items-center">
+        <Logo className="h-14 md:h-16 mb-5 opacity-95" />
+
+        <p className="font-mono text-xs uppercase tracking-[0.2em] text-muted-foreground mb-3">
+          M1 MIAGE · SOPHIA ANTIPOLIS · RÉGIE EAU D&apos;AZUR
+        </p>
+
+        <h1 className="text-4xl sm:text-5xl md:text-6xl font-mono font-bold tracking-tight text-foreground">
+          <TypingEffect text={data.personalInfo.name} speed={75} onFinish={handleNameFinish} />
+        </h1>
+
+        <p
+          className={`mt-4 text-lg sm:text-xl font-sans font-medium text-primary transition-opacity duration-300 ${
+            showSubtitle ? "opacity-100" : "opacity-0"
+          }`}
+        >
+          {data.personalInfo.title}
+        </p>
+
+        <div className="mt-8 flex flex-wrap items-center justify-center gap-3 pointer-events-auto">
+          <button
+            type="button"
+            onClick={() => openWindow("portfolio")}
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-sm bg-primary text-primary-foreground font-sans text-sm font-medium hover:bg-primary/90 transition-colors"
+          >
+            <Briefcase className="h-4 w-4" strokeWidth={2} />
+            {dt.quickProjects}
+            <ArrowRight className="h-4 w-4" strokeWidth={2} />
+          </button>
+
+          <button
+            type="button"
+            onClick={() => openWindow("miage")}
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-sm bg-surface border border-border text-foreground font-sans text-sm hover:border-primary hover:text-primary transition-colors"
+          >
+            <GraduationCap className="h-4 w-4 text-primary" strokeWidth={2} />
+            {dt.quickMiage}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => openWindow("cv")}
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-sm bg-surface border border-border text-foreground font-sans text-sm hover:border-primary hover:text-primary transition-colors"
+          >
+            <FileText className="h-4 w-4 text-primary" strokeWidth={2} />
+            CV
+          </button>
+
+          <button
+            type="button"
+            onClick={() => openWindow("terminal")}
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-sm bg-surface border border-border text-foreground font-mono text-xs hover:border-primary hover:text-primary transition-colors"
+          >
+            <Terminal className="h-4 w-4 text-primary" strokeWidth={2} />
+            {dt.quickTerminal}
+          </button>
+        </div>
+      </div>
     </div>
   );
 };
