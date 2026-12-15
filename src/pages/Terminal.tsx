@@ -91,7 +91,7 @@ const TerminalPage = () => {
           { text: "  miage           — Matières suivies en M1 MIAGE (Sophia Antipolis)" },
           { text: "  certifs         — 6 certifications validées (TOEIC 830, CSNA, CCNA 1-3, Voltaire)" },
           { text: "  skills          — Stack technique résumée" },
-          { text: "  projects        — Projets classés par score CV" },
+          { text: "  projects        — Projets phares (MIAGE, Cyber, Open Source)" },
           { text: "  cv              — Ouvrir le CV dynamique (PDF / HTML / Markdown)" },
           { text: "  contact         — Coordonnées & liens publics" },
           { text: "  open <app>      — Ouvrir about | miage | skills | projects | cv | passions" },
@@ -150,9 +150,9 @@ const TerminalPage = () => {
       case "projets": {
         const ranked = getTopCvProjects(6, data.projects);
         lines = [
-          { text: "Top projets (triés par score CV) :", tone: "primary" },
+          { text: lang === "en" ? "Featured projects:" : "Projets phares :", tone: "primary" },
           ...ranked.map((p) => ({
-            text: `  [${p.cvScore}] ${p.title} (${p.year})${p.link && p.link !== "#" ? ` → ${p.link}` : ""}`,
+            text: `  • ${p.title} (${p.year})${p.link && p.link !== "#" ? ` → ${p.link}` : ""}`,
           })),
           { text: "→ Tapez `open projects` pour tous les projets et rapports PDF.", tone: "muted" },
         ];

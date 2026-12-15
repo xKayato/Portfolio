@@ -9,6 +9,7 @@
     "build": "vite build",
     "build:dev": "vite build --mode development",
     "generate:cv": "node scripts/generate-cv.mjs",
+    "generate:cover": "node scripts/generate-project-cover.mjs",
     "lint": "eslint .",
     "preview": "vite preview"
   },

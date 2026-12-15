@@ -99,10 +99,9 @@ export const uiStrings = {
       github: "GitHub",
       all: "Tous",
       empty: "Aucun projet ne correspond à votre filtre.",
-      cvRankedHint: "Sélectionné sur le CV",
     },
     cv: {
-      eyebrow: "SYNCHRONISÉ DYNAMIQUEMENT AVEC LE PORTFOLIO · TOP PROJETS PAR SCORE",
+      eyebrow: "SYNCHRONISÉ AUTOMATIQUEMENT AVEC LE PORTFOLIO · PDF / HTML / MARKDOWN",
       title: "Curriculum Vitae",
       btnPdf: "Télécharger PDF",
       btnPrint: "Imprimer / PDF",
@@ -211,10 +210,9 @@ export const uiStrings = {
       github: "GitHub",
       all: "All",
       empty: "No project matches your current filter.",
-      cvRankedHint: "Featured on Resume",
     },
     cv: {
-      eyebrow: "DYNAMICALLY SYNCED WITH PORTFOLIO · TOP-SCORED PROJECTS",
+      eyebrow: "AUTOMATICALLY SYNCED WITH PORTFOLIO · PDF / HTML / MARKDOWN",
       title: "Resume / CV",
       btnPdf: "Download PDF",
       btnPrint: "Print / PDF",
@@ -383,6 +381,13 @@ export function getLocalizedContent(lang: Lang) {
             "Built with **Angular 22**, **Node.js / Express** and **MongoDB**.",
             "**790 automated tests**, **Docker** and **SHA-256** secret links.",
           ],
+        },
+        "La Veille — Journal Tech & Cyber Automatisé (Self-Hosted)": {
+          title: "La Veille — Automated Self-Hosted Tech & Cyber Newspaper",
+          cvTitle: "Automated Self-Hosted Tech Newspaper (La Veille)",
+          context: "Personal Project · Self-Hosted & AI",
+          description:
+            "Zero-build static daily tech & cybersecurity newspaper (6 themes including SOC Console & Terminal) fed every morning by an AI pipeline, indexed in Python, and synced to a NAS via Docker / Nginx.",
         },
         "SAE 601 — Réponse à incident & Forensic LockBit 3.0": {
           title: "SAE 601 — Incident Response & LockBit 3.0 Forensics",

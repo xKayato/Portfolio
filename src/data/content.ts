@@ -391,6 +391,32 @@ export const projects: Project[] = [
       "PulseDeck est un projet personnel open-source sous licence MIT développé en C# (.NET) et Vanilla HTML/CSS/JS. Il transforme n'importe quel téléphone ou tablette en tableau de bord temps réel (températures CPU/GPU, FPS, courbes, mélangeur audio, contrôles OBS/Discord, boutons Stream Deck) sans aucune application mobile à installer.\n\nConçu avec une approche stricte de performance et de sécurité : zéro télémétrie, serveur local HTTP/WebSocket, appairage par QR Code (token 256 bits) ou PIN, éditeur réservé au PC et suite de tests unitaires xUnit.",
   },
   {
+    title: "La Veille — Journal Tech & Cyber Automatisé (Self-Hosted)",
+    cvTitle: "Journal tech automatisé & self-hosted (La Veille)",
+    year: "2026",
+    context: "Projet Personnel · Self-Hosted & IA",
+    cvScore: 86,
+    includeInCv: false,
+    description:
+      "Journal tech quotidien 100 % statique (HTML/CSS/JS sans build, 6 thèmes dont Console SOC & Terminal) alimenté chaque matin par une tâche IA planifiée, indexé en Python et synchronisé sur NAS via Docker Compose / Nginx.",
+    tags: {
+      categories: ["Développement", "Cloud & Systèmes", "Cybersécurité"],
+      notions: ["Automatisation IA", "Veille Cyber", "Self-Hosted", "Site Statique", "JSON / Python"],
+      logiciels: ["Docker", "Nginx", "Git", "Traefik"],
+    },
+    images: ["/proj-laveille.svg"],
+    visualBadge: "CRON IA · PYTHON · DOCKER NGINX",
+    link: "https://github.com/xKayato/la-veille",
+    highlights: [
+      "Pipeline quotidien 100 % automatisé (08:07) : collecte, rédaction JSON structurée, indexation Python (`build_index.py`) et push GitHub",
+      "Déploiement self-hosted sur NAS via Docker Compose / Dockhand (`alpine/git` sync 15 min + `nginx:alpine` + Traefik)",
+      "6 thèmes complets (Terminal, Quotidien, Console SOC, Néon nuit, Zine rétro, Magazine tech) + clair/sombre & mode lecture",
+      "TL;DR, niveaux de gravité cyber (critique / élevée / à surveiller), archives filtrables sur 366 jours et récap hebdomadaire",
+    ],
+    detailedDescription:
+      "« La Veille » est mon journal tech & cybersécurité personnel auto-hébergé. Chaque matin à 08:07, une tâche planifiée Claude analyse l'actualité des dernières 24h (Cybersécurité, IA, GitHub Trending, Self-hosted & homelab, Hardware, Réglementation), génère une édition JSON structurée, exécute un script Python d'indexation et de rétention (366 jours / 53 semaines), puis pousse le résultat sur GitHub.\n\nCôté infrastructure, un stack Docker Compose (Dockhand) sur mon NAS synchronise automatiquement le dépôt toutes les 15 minutes et sert le site 100 % statique via Nginx (compatible Traefik) avec zéro dépendance front-end ni étape de build.",
+  },
+  {
     title: "SAE 601 — Réponse à incident & Forensic LockBit 3.0",
     cvTitle: "Investigation forensique & réponse à incident",
     year: "2026",
